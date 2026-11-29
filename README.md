@@ -1,0 +1,139 @@
+# Modeler v2 for VS Code
+
+Edit `.mdg` procedural models beside a live 3D preview. This is a separate wrapper
+for modeler-v2, inspired by the structure of the Mantra VS Code extension.
+
+## Install and use
+
+Install `modeler-vscode-0.1.0.vsix` with **Extensions: Install from VSIX…** or:
+
+```sh
+code --install-extension modeler-vscode-0.1.0.vsix
+```
+
+1. Open a `.mdg` file, or run **Modeler: New Model**.
+2. Run **Modeler: Open Preview to the Side** (the editor-title preview icon).
+3. Edit normally. The preview updates after a short delay. **Ctrl+Enter**
+   (**Cmd+Enter** on macOS) explicitly compiles the current source.
+4. Drag to orbit, scroll to zoom, or use **Reset view**.
+5. Use **Export STL** or **Export PNG** and choose a destination.
+
+The installed extension includes its engine. It needs no source checkout, npm,
+external CLI, browser executable or local HTTP server. It supports desktop VS
+Code and Remote/WSL extension hosts. Preview, fonts and export require workspace
+trust; language editing remains available in restricted mode.
+
+## Editing
+
+- Syntax colors, comments, bracket pairs and snippets (`model`, `rule`, `profile`,
+  `compound`, `glyphs`, `param`, `material`).
+- Current-buffer parse/lower diagnostics with modeler error codes in Problems.
+- Local declaration outline and Go to Definition, keyword/declaration completion
+  and keyword hover. No separate language-server installation.
+- Existing `linerule`, `LINETO(PROFILE)`, `VERTEX`, `CLOSE` and `CAP` syntax works.
+
+## Preview
+
+The native VS Code editor remains the source of truth. The webview contains only
+rendering and model controls. It uses WebGL2 by default, with an explicit WebGPU
+raster option where the VS Code webview supports it. There is no silent fallback.
+The GPU adapter belongs to the VS Code/Electron environment; this extension does
+not launch Chrome or force an NVIDIA adapter.
+
+Positive-duration models get play/pause and seek controls. Parameters and presets
+come from the engine metadata; changes are temporary preview overrides and do not
+edit your document. Source recompilation resets overrides. STL captures the
+current pose. PNG exports only the scene, without controls, at a square resolution.
+
+If source is invalid, the previous good image stays visible and export is disabled.
+Costly compilation, fonts, parameter updates and seeking run in a worker with a
+deadline. A stopped worker can be restarted without closing the editor. Hidden
+previews pause playback. Closing or switching documents invalidates old exports.
+
+## Local fonts
+
+Use **Modeler: Open Local Font**, or **Open font** in the preview, and select a
+TTF/OTF file. It binds `local-font` for a profile such as:
+
+```mdg
+rule LETTER {
+  GLYPHS("local-font", "B", .002)
+  CAP
+}
+```
+
+See `examples/glyphs.mdg`. Font bytes remain local and are parsed in the preview
+worker. Bindings last for that worker session; restart/reload requires selecting
+the font again. Invalid font files retain the previous valid binding. Initial
+engine limits are 16MiB/font, 128 Unicode scalars and 8192 outline points; complex
+shaping, bidi, variable axes, WOFF/WOFF2 and collections are not included.
+
+## Settings
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `modeler.livePreview` | `true` | Update after edits; disable for manual compilation. |
+| `modeler.debounceMs` | `350` | Edit delay, 100–2000ms. |
+| `modeler.compileTimeoutMs` | `10000` | Worker deadline, 1000–60000ms. |
+| `modeler.pngResolution` | `1024` | Square export size, 64–2048 pixels. |
+
+Sources are limited to 1MiB UTF-8. Text analysis has a separate 5-second deadline.
+
+## Development
+
+Requires Node.js 22+. Open this folder as a workspace and run:
+
+```sh
+npm ci
+npm run check
+npm run package
+```
+
+Press **F5** to launch the Extension Development Host. The launch configuration
+builds first. `npm run watch` rebuilds during development. The VSIX is local only;
+no publishing or repository remote is configured automatically.
+
+The engine is a pinned npm tarball in `vendor/`, with lockfile integrity and
+build SHA-256 recorded in `dist/build-info.json`. Ordinary builds are standalone.
+To deliberately refresh from `../modeler-v2`, run `npm run sync-engine`, then
+`npm install` and all checks. `MODELER_ROOT` can select a different engine checkout.
+The sync script validates/builds the engine first. No engine source is copied into
+this extension and no source changes are needed there.
+
+Verification commands:
+
+```sh
+npm test
+npm run traceability
+npm run test:host
+npm run test:browser
+```
+
+`test:host` uses `@vscode/test-electron` and downloads VS Code unless
+`VSCODE_EXECUTABLE_PATH` names an installed test executable. On headless Linux:
+
+```sh
+xvfb-run -a npm run test:host
+```
+
+The host test explicitly uses SwiftShader for Electron under Xvfb; that is test
+configuration, not an installed-extension GPU policy. Browser tests default to
+Windows Chrome/NVIDIA under WSL, matching this workspace's native test harness.
+For explicit software browser tests set `MODELER_BROWSER=swiftshader` and, if
+needed, `CHROME_PATH`; install Playwright Chromium first. The browser harness is
+test-only and never included in the VSIX.
+
+See `spec/0001-extension.md`, `spec/TRACEABILITY.md` and `HANDOVER.md` for the
+contract, coverage and verification evidence.
+
+## Current scope
+
+This release supports local declarations and standalone `.mdg` documents. Module
+file resolution is deferred: `import` reports `MOD-E001`, rather than reading
+ambient workspace files. Ray tracing, debugger/notebook integration, workspace-wide
+symbol navigation and format-on-save are separate follow-ups. The editor follows
+the engine's actual DSL, rather than importing Mantra's language semantics.
+
+## License
+
+MPL-2.0. See LICENSE and THIRD_PARTY_NOTICES.md for bundled engine/dependency notices.

@@ -1,0 +1,7 @@
+// Open Preview to the Side, then drag to orbit.
+param float radius = 1 [.1, 2]
+startshape MAIN
+rule MAIN {
+  R .9 G .65 B .2
+  BALL { s $radius }
+}

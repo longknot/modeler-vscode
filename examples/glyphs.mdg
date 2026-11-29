@@ -1,0 +1,11 @@
+// Use Open font to bind a local TTF/OTF as local-font.
+startshape MAIN
+rule MAIN {
+  R .2 G 1 B .35
+  MOVETO { x -.4 y -.5 z -.3 }
+  LINETO(LETTER) { z .6 }
+}
+rule LETTER {
+  GLYPHS("local-font", "B", .002)
+  CAP
+}

@@ -1,0 +1,186 @@
+{
+  "name": "modeler-vscode",
+  "displayName": "Modeler v2",
+  "description": "Modeler v2 procedural 3D language support, live preview and exports",
+  "version": "0.1.0",
+  "publisher": "longknot",
+  "license": "MPL-2.0",
+  "preview": true,
+  "type": "module",
+  "main": "./dist/extension.cjs",
+  "engines": {
+    "vscode": "^1.110.0",
+    "node": ">=22"
+  },
+  "categories": [
+    "Programming Languages",
+    "Visualization"
+  ],
+  "keywords": [
+    "modeler",
+    "mdg",
+    "procedural",
+    "3d",
+    "webgl"
+  ],
+  "extensionKind": [
+    "workspace"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "Language editing works; preview, fonts and export require workspace trust."
+    },
+    "virtualWorkspaces": {
+      "supported": false
+    }
+  },
+  "activationEvents": [
+    "onLanguage:modeler-mdg"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "modeler-mdg",
+        "aliases": [
+          "Modeler v2",
+          "mdg"
+        ],
+        "extensions": [
+          ".mdg"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "modeler-mdg",
+        "scopeName": "source.mdg",
+        "path": "./syntaxes/mdg.tmLanguage.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "modeler-mdg",
+        "path": "./snippets/mdg.code-snippets"
+      }
+    ],
+    "commands": [
+      {
+        "command": "modeler.preview",
+        "title": "Modeler: Open Preview to the Side",
+        "icon": "$(open-preview)"
+      },
+      {
+        "command": "modeler.compile",
+        "title": "Modeler: Compile Model",
+        "icon": "$(play)"
+      },
+      {
+        "command": "modeler.resetCamera",
+        "title": "Modeler: Reset Preview Camera"
+      },
+      {
+        "command": "modeler.exportSTL",
+        "title": "Modeler: Export STL"
+      },
+      {
+        "command": "modeler.exportPNG",
+        "title": "Modeler: Export Scene PNG"
+      },
+      {
+        "command": "modeler.openFont",
+        "title": "Modeler: Open Local Font"
+      },
+      {
+        "command": "modeler.newModel",
+        "title": "Modeler: New Model"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "modeler.preview",
+          "when": "editorLangId == modeler-mdg",
+          "group": "navigation"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "modeler.preview",
+          "when": "editorLangId == modeler-mdg",
+          "group": "modeler"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "modeler.compile",
+        "key": "ctrl+enter",
+        "mac": "cmd+enter",
+        "when": "editorTextFocus && editorLangId == modeler-mdg"
+      }
+    ],
+    "configuration": {
+      "title": "Modeler v2",
+      "properties": {
+        "modeler.livePreview": {
+          "type": "boolean",
+          "default": true,
+          "description": "Recompile the bound preview after edits."
+        },
+        "modeler.debounceMs": {
+          "type": "number",
+          "default": 350,
+          "minimum": 100,
+          "maximum": 2000,
+          "description": "Delay before diagnostics and live preview updates."
+        },
+        "modeler.compileTimeoutMs": {
+          "type": "number",
+          "default": 10000,
+          "minimum": 1000,
+          "maximum": 60000,
+          "description": "Deadline for costly model/font operations; stops an unresponsive preview worker."
+        },
+        "modeler.pngResolution": {
+          "type": "number",
+          "default": 1024,
+          "minimum": 64,
+          "maximum": 2048,
+          "description": "Square scene-only PNG export resolution."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "watch": "node scripts/build.mjs --watch",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check src test scripts",
+    "test": "node --import tsx scripts/test.mjs",
+    "traceability": "node scripts/traceability.mjs",
+    "check": "npm run typecheck && npm run lint && npm run test && npm run traceability && npm run build",
+    "test:host": "node scripts/test-host.mjs",
+    "test:browser": "node test/browser.mjs",
+    "vscode:prepublish": "npm run build",
+    "package": "npm run check && vsce package --no-dependencies --allow-missing-repository && node scripts/inspect-package.mjs",
+    "sync-engine": "node scripts/sync-engine.mjs",
+    "test:packaged": "node scripts/test-packaged.mjs"
+  },
+  "dependencies": {
+    "modeler-v2": "file:vendor/modeler-v2-0.1.0.tgz"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "1.9.4",
+    "@types/node": "22.10.2",
+    "@types/vscode": "1.110.0",
+    "@vscode/test-electron": "2.5.2",
+    "@vscode/vsce": "4.1.1",
+    "esbuild": "0.27.7",
+    "fflate": "0.8.2",
+    "playwright": "1.60.0",
+    "tsx": "4.19.2",
+    "typescript": "5.9.3"
+  }
+}

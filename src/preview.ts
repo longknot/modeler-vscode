@@ -1,0 +1,491 @@
+import type { GeometryBuffers, ParamValue } from 'modeler-v2';
+import {
+  type RenderBackend,
+  type RenderFrame,
+  createWebGL2Backend,
+  createWebGPUBackend,
+} from 'modeler-v2/render';
+import type { HostMessage, ModelState, RuntimeCommand, RuntimeEvent } from './messages.js';
+declare function acquireVsCodeApi(): { postMessage(message: unknown): void };
+const bridge = acquireVsCodeApi();
+const workerSource = (document.currentScript as HTMLScriptElement).dataset.worker;
+function el<T extends HTMLElement>(id: string): T {
+  const e = document.getElementById(id);
+  if (!e) throw Error(`Missing ${id}`);
+  return e as T;
+}
+const status = el('status');
+const errors = el('errors');
+let worker: Worker | null = null;
+let renderer: RenderBackend | null = null;
+let revision = 0;
+let operation = 0;
+let timeoutMs = 10000;
+let resolution = 1024;
+let source = '';
+let compiled = false;
+let playing = false;
+let backendGeneration = 0;
+let workerGeneration = 0;
+let geometry: GeometryBuffers | null = null;
+let frame: RenderFrame | null = null;
+let values: Record<string, ParamValue> = {};
+let rendererFailure = '';
+let acceptedGeometry = false;
+let acceptedFrame = false;
+function resetAcceptance() {
+  rendererFailure = '';
+  acceptedGeometry = false;
+  acceptedFrame = false;
+}
+function requireRenderer() {
+  if (!renderer || !renderer.isAvailable())
+    throw Error('Renderer unavailable. Select a renderer and compile again.');
+  return renderer;
+}
+function renderFailure(error: unknown) {
+  rendererFailure = error instanceof Error ? error.message : String(error);
+  fail(rendererFailure);
+}
+const timers = new Map<number, ReturnType<typeof setTimeout>>();
+let heartbeat: ReturnType<typeof setTimeout> | undefined;
+const post = (value: unknown) => bridge.postMessage(value);
+function enable(value: boolean) {
+  compiled = value;
+  for (const id of ['stl', 'png']) el<HTMLButtonElement>(id).disabled = !value;
+  for (const input of el('fields').querySelectorAll<HTMLInputElement | HTMLSelectElement>(
+    'input,select',
+  ))
+    input.disabled = !value;
+  el<HTMLSelectElement>('presets').disabled = !value;
+}
+function clearHeartbeat() {
+  if (heartbeat !== undefined) clearTimeout(heartbeat);
+  heartbeat = undefined;
+}
+function fail(message: string) {
+  rendererFailure = message;
+  status.textContent = 'Preview stopped';
+  errors.hidden = false;
+  errors.textContent = message;
+  enable(false);
+  post({ type: 'runtimeError', revision, message: message.slice(0, 9999) });
+}
+function stopWorker(message: string) {
+  worker?.terminate();
+  worker = null;
+  workerGeneration++;
+  for (const timer of timers.values()) clearTimeout(timer);
+  timers.clear();
+  playing = false;
+  clearHeartbeat();
+  el('play').textContent = 'Play';
+  el('font-status').textContent = 'Font bindings cleared. Select the font again after restart.';
+  fail(`${message} Use Restart or Compile to try again.`);
+}
+function watchPlayback() {
+  clearHeartbeat();
+  if (playing)
+    heartbeat = setTimeout(() => stopWorker('Playback exceeded the worker deadline.'), timeoutMs);
+}
+function send(command: RuntimeCommand) {
+  if (!worker) {
+    fail('The model worker is stopped. Choose Restart.');
+    return;
+  }
+  const id = ++operation;
+  timers.set(
+    id,
+    setTimeout(() => stopWorker('The model worker exceeded its deadline.'), timeoutMs),
+  );
+  worker.postMessage({ id, command });
+}
+async function startWorker() {
+  const generation = ++workerGeneration;
+  worker?.terminate();
+  worker = null;
+  for (const t of timers.values()) clearTimeout(t);
+  timers.clear();
+  clearHeartbeat();
+  playing = false;
+  if (!workerSource) throw Error('Missing bundled model worker');
+  const response = await fetch(workerSource);
+  if (!response.ok) throw Error('Cannot load bundled model worker');
+  const url = URL.createObjectURL(await response.blob());
+  const next = new Worker(url);
+  URL.revokeObjectURL(url);
+  if (generation !== workerGeneration) {
+    next.terminate();
+    return false;
+  }
+  worker = next;
+  next.onerror = (e) => {
+    if (worker === next) stopWorker(e.message || 'Model worker failed.');
+  };
+  next.onmessage = (e) => {
+    if (worker !== next) return;
+    const event = e.data as RuntimeEvent | { type: 'ack'; id: number; revision: number };
+    if (event.type === 'ack') {
+      const timer = timers.get(event.id);
+      if (timer) clearTimeout(timer);
+      timers.delete(event.id);
+      return;
+    }
+    if (event.revision !== revision) return;
+    void onRuntime(event).catch((error) => renderFailure(error));
+  };
+  return true;
+}
+function base64(bytes: Uint8Array) {
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 8192)
+    binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  return btoa(binary);
+}
+function fields(state: ModelState) {
+  el('parameters').hidden = state.params.length === 0;
+  const container = el('fields');
+  container.replaceChildren();
+  values = {};
+  for (const parameter of state.params) {
+    const label = document.createElement('label');
+    const caption = document.createElement('span');
+    caption.textContent = parameter.name;
+    label.append(caption);
+    const current = state.values[parameter.name] ?? parameter.defaultValue;
+    values[parameter.name] = current;
+    let input: HTMLInputElement | HTMLSelectElement;
+    if (parameter.type === 'enum') {
+      const select = document.createElement('select');
+      for (const value of parameter.items ?? []) {
+        const option = document.createElement('option');
+        option.value = value;
+        option.textContent = value;
+        select.append(option);
+      }
+      select.value = String(current);
+      input = select;
+    } else {
+      const field = document.createElement('input');
+      field.type = parameter.type === 'bool' ? 'checkbox' : 'number';
+      if (parameter.type === 'bool') field.checked = Boolean(current);
+      else {
+        field.value = String(current);
+        field.step = parameter.type === 'int' ? '1' : 'any';
+        if (parameter.min !== null) field.min = String(parameter.min);
+        if (parameter.max !== null) field.max = String(parameter.max);
+      }
+      input = field;
+    }
+    input.setAttribute('aria-label', parameter.name);
+    input.addEventListener('change', () => {
+      values[parameter.name] =
+        input instanceof HTMLInputElement && input.type === 'checkbox'
+          ? input.checked
+          : parameter.type === 'enum'
+            ? input.value
+            : Number(input.value);
+      enable(false);
+      post({ type: 'params', revision, params: values });
+    });
+    label.append(input);
+    container.append(label);
+  }
+  const presets = el<HTMLSelectElement>('presets');
+  presets.replaceChildren(new Option('Choose…', ''));
+  for (const name of Object.keys(state.presets)) presets.append(new Option(name, name));
+  presets.onchange = () => {
+    const selected = state.presets[presets.value];
+    if (selected) {
+      enable(false);
+      post({ type: 'params', revision, params: { ...values, ...selected } });
+    }
+  };
+  el('animation').hidden = state.duration <= 0;
+  el<HTMLInputElement>('time').max = String(Math.max(0, state.duration));
+}
+async function onRuntime(event: RuntimeEvent) {
+  switch (event.type) {
+    case 'geometry':
+      geometry = event.buffers;
+      requireRenderer().upload(geometry);
+      acceptedGeometry = true;
+      break;
+    case 'frame':
+      frame = event.frame;
+      requireRenderer().render(frame);
+      acceptedFrame = true;
+      break;
+    case 'compiled': {
+      const accepted =
+        event.ok &&
+        !rendererFailure &&
+        acceptedGeometry &&
+        acceptedFrame &&
+        renderer?.isAvailable() === true;
+      if (event.state) fields(event.state);
+      enable(accepted);
+      const issues =
+        event.ok && !accepted
+          ? [
+              {
+                code: 'VSC-E003',
+                message: rendererFailure || 'The renderer did not accept this model.',
+                start: 0,
+                end: 0,
+              },
+            ]
+          : event.issues;
+      status.textContent = accepted
+        ? `${geometry ? geometry.positions.length / 12 : 0} triangles · Ready`
+        : event.ok
+          ? 'Renderer failed'
+          : 'Compilation failed · showing previous image';
+      errors.hidden = accepted;
+      errors.textContent = issues.map((d) => `${d.code}: ${d.message}`).join('\n');
+      post({ type: 'compiled', revision, ok: accepted, issues });
+      break;
+    }
+    case 'progress': {
+      el<HTMLInputElement>('time').value = String(event.time);
+      el('clock').textContent = `${event.time.toFixed(2)} / ${event.duration.toFixed(2)}s`;
+      if (event.time >= event.duration) {
+        playing = false;
+        el('play').textContent = 'Play';
+      }
+      watchPlayback();
+      break;
+    }
+    case 'fontLoaded':
+      el('font-status').textContent = event.ok
+        ? 'Font bound as local-font'
+        : `Font not changed: ${event.message}`;
+      break;
+    case 'capture': {
+      const owner = worker;
+      const generation = workerGeneration;
+      const backend = renderer;
+      const backendVersion = backendGeneration;
+      const requestRevision = event.revision;
+      const current = () =>
+        owner === worker &&
+        generation === workerGeneration &&
+        backend === renderer &&
+        backendVersion === backendGeneration &&
+        requestRevision === revision;
+      try {
+        if (!backend || !backend.isAvailable() || rendererFailure)
+          throw Error('Renderer unavailable');
+        const pixels = await backend.capturePixels(event.width, event.height);
+        if (current()) send({ type: 'pixels', revision: requestRevision, id: event.id, pixels });
+      } catch (error) {
+        if (current())
+          send({
+            type: 'pixels',
+            revision: requestRevision,
+            id: event.id,
+            pixels: new Uint8Array(),
+            error: error instanceof Error ? error.message : String(error),
+          });
+      }
+      break;
+    }
+    case 'exportData':
+      post({
+        type: 'exportData',
+        revision,
+        format: event.format,
+        token: event.token,
+        data: base64(event.bytes),
+      });
+      break;
+    case 'error':
+      fail(event.message);
+      break;
+  }
+}
+function resize() {
+  const size = Math.max(1, Math.floor(el('viewport').getBoundingClientRect().width));
+  renderer?.resize(size, size, Math.min(devicePixelRatio || 1, 2));
+  if (frame) renderer?.render(frame);
+}
+function installOrbit(canvas: HTMLCanvasElement) {
+  let last: { x: number; y: number } | null = null;
+  canvas.addEventListener('pointerdown', (e) => {
+    last = { x: e.clientX, y: e.clientY };
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointerup', () => {
+    last = null;
+  });
+  canvas.addEventListener('pointercancel', () => {
+    last = null;
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!last) return;
+    const dx = (e.clientX - last.x) * 0.008;
+    const dy = (e.clientY - last.y) * 0.008;
+    last = { x: e.clientX, y: e.clientY };
+    send({ type: 'orbit', revision, dx, dy });
+  });
+  canvas.addEventListener(
+    'wheel',
+    (e) => {
+      e.preventDefault();
+      send({ type: 'zoom', revision, delta: e.deltaY * 0.002 });
+    },
+    { passive: false },
+  );
+}
+async function setBackend() {
+  const generation = ++backendGeneration;
+  enable(false);
+  renderer?.dispose();
+  renderer = null;
+  resetAcceptance();
+  const previous = el<HTMLCanvasElement>('scene');
+  const canvas = document.createElement('canvas');
+  canvas.id = 'scene';
+  canvas.tabIndex = 0;
+  canvas.setAttribute('aria-label', '3D model preview');
+  previous.replaceWith(canvas);
+  installOrbit(canvas);
+  try {
+    const selected = el<HTMLSelectElement>('backend').value;
+    const backend =
+      selected === 'webgpu' ? await createWebGPUBackend(canvas) : createWebGL2Backend(canvas);
+    if (generation !== backendGeneration) {
+      backend.dispose();
+      return;
+    }
+    renderer = backend;
+    resize();
+    if (geometry) backend.upload(geometry);
+    if (frame) backend.render(frame);
+    // A fresh compile also confirms the newly selected backend can accept this model.
+    if (source) post({ type: 'request', action: 'compile' });
+  } catch (error) {
+    fail(
+      `${error instanceof Error ? error.message : String(error)} Select an available renderer and compile again.`,
+    );
+  }
+}
+window.addEventListener('message', (event: MessageEvent<HostMessage>) => {
+  const message = event.data;
+  if (!message || typeof message !== 'object') return;
+  if (message.type === 'source') {
+    revision = message.revision;
+    source = message.source;
+    timeoutMs = Math.max(1000, Math.min(60000, message.timeoutMs));
+    resolution = message.resolution;
+    el('name').textContent = message.name;
+    status.textContent = 'Compiling…';
+    errors.hidden = true;
+    resetAcceptance();
+    enable(false);
+    playing = false;
+    clearHeartbeat();
+    if (worker) send({ type: 'compile', revision, source });
+    else
+      void startWorker()
+        .then((started) => {
+          if (started) send({ type: 'compile', revision, source });
+        })
+        .catch((e) => fail(String(e)));
+  } else if (message.type === 'invalidate') {
+    const oldRevision = revision;
+    send({ type: 'pause', revision: oldRevision });
+    revision = message.revision;
+    enable(false);
+    playing = false;
+    clearHeartbeat();
+    status.textContent = message.closed
+      ? 'Document closed. Open a Modeler document to preview.'
+      : 'Source changed · compile to update';
+    if (message.closed) {
+      source = '';
+      el('name').textContent = 'Modeler v2';
+    }
+  } else if (message.type === 'params') {
+    revision = message.revision;
+    resetAcceptance();
+    enable(false);
+    playing = false;
+    clearHeartbeat();
+    send({ type: 'params', revision, params: message.params });
+  } else if (message.type === 'font') {
+    revision = message.revision;
+    source = message.source;
+    resetAcceptance();
+    enable(false);
+    playing = false;
+    clearHeartbeat();
+    el('font-status').textContent = `Loading ${message.name}…`;
+    const raw = atob(message.data);
+    const bytes = Uint8Array.from(raw, (c) => c.charCodeAt(0)).buffer;
+    send({ type: 'font', revision, bytes, source });
+  } else if (message.type === 'visibility') {
+    if (!message.visible) {
+      playing = false;
+      clearHeartbeat();
+      send({ type: 'pause', revision });
+      el('play').textContent = 'Play';
+    }
+  } else if (message.type === 'action') {
+    if (message.revision !== revision) return;
+    if (message.action === 'reset') send({ type: 'reset', revision });
+    else if (message.action === 'stl' || message.action === 'png') {
+      if (!compiled || !message.token) return;
+      playing = false;
+      clearHeartbeat();
+      send({
+        type: 'export',
+        revision,
+        format: message.action,
+        token: message.token,
+        resolution: message.resolution ?? resolution,
+      });
+    }
+  }
+});
+for (const action of ['compile', 'reset', 'stl', 'png', 'font'] as const)
+  el(action).addEventListener('click', () => post({ type: 'request', action }));
+el('restart').addEventListener('click', () => {
+  enable(false);
+  el('font-status').textContent = 'Font bindings cleared. Select the font again if needed.';
+  void startWorker()
+    .then((started) => {
+      if (started) post({ type: 'request', action: 'compile' });
+    })
+    .catch((e) => fail(String(e)));
+});
+el('play').addEventListener('click', () => {
+  playing = !playing;
+  el('play').textContent = playing ? 'Pause' : 'Play';
+  send({ type: playing ? 'play' : 'pause', revision });
+  watchPlayback();
+});
+el<HTMLInputElement>('time').addEventListener('input', (e) => {
+  playing = false;
+  clearHeartbeat();
+  el('play').textContent = 'Play';
+  send({ type: 'pause', revision });
+  send({ type: 'seek', revision, time: Number((e.currentTarget as HTMLInputElement).value) });
+});
+el('backend').addEventListener('change', () => void setBackend());
+new ResizeObserver(() => {
+  try {
+    resize();
+  } catch (e) {
+    fail(String(e));
+  }
+}).observe(el('viewport'));
+window.addEventListener('pagehide', () => {
+  worker?.terminate();
+  renderer?.dispose();
+  for (const t of timers.values()) clearTimeout(t);
+  clearHeartbeat();
+});
+void Promise.all([startWorker(), setBackend()])
+  .then(() => post({ type: 'ready' }))
+  .catch((error) => fail(String(error)));

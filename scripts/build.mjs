@@ -1,0 +1,63 @@
+import { createHash } from 'node:crypto';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { build, context } from 'esbuild';
+await mkdir('dist', { recursive: true });
+const common = {
+  bundle: true,
+  minify: !process.argv.includes('--watch'),
+  sourcemap: false,
+  logLevel: 'info',
+  target: 'es2022',
+};
+const configs = [
+  {
+    ...common,
+    entryPoints: ['src/extension.ts'],
+    platform: 'node',
+    format: 'cjs',
+    outfile: 'dist/extension.cjs',
+    external: ['vscode'],
+  },
+  {
+    ...common,
+    entryPoints: ['src/analysis-worker.ts'],
+    platform: 'node',
+    format: 'cjs',
+    outfile: 'dist/analysis-worker.cjs',
+  },
+  {
+    ...common,
+    entryPoints: ['src/model-worker.ts'],
+    platform: 'browser',
+    format: 'iife',
+    outfile: 'media/model-worker.js',
+  },
+  {
+    ...common,
+    entryPoints: ['src/preview.ts'],
+    platform: 'browser',
+    format: 'iife',
+    outfile: 'media/preview.js',
+  },
+  {
+    ...common,
+    entryPoints: ['test/extension-host.ts'],
+    platform: 'node',
+    format: 'cjs',
+    outfile: 'dist/test-host.cjs',
+    external: ['vscode'],
+  },
+];
+if (process.argv.includes('--watch')) {
+  for (const config of configs) {
+    const watcher = await context(config);
+    await watcher.watch();
+  }
+} else {
+  for (const config of configs) await build(config);
+}
+const bytes = await readFile('vendor/modeler-v2-0.1.0.tgz');
+await writeFile(
+  'dist/build-info.json',
+  `${JSON.stringify({ engine: 'modeler-v2@0.1.0', sha256: createHash('sha256').update(bytes).digest('hex') }, null, 2)}\n`,
+);

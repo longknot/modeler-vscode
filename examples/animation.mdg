@@ -1,0 +1,10 @@
+startshape MAIN
+duration 4
+rule SPIN fps 12 {
+  48*[ry 7.5] FRAME {}
+}
+rule MAIN : SPIN {
+  R .2 G .8 B 1
+  BALL { x 1 s .4 }
+  BALL { x -1 s .7 }
+}

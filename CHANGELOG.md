@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Forward renderer capabilities to the model worker so explicit MATERIAL scenes
+  compile and export correctly with ray tracing.
+
 - Match webapp mouse orbit direction and viewport-relative sensitivity.
 - Add WebGPU ray tracing with sample/depth controls, progress and scene PNG export.
 - Preserve authored light powers and convert studio lighting for ray tracing.

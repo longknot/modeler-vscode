@@ -353,6 +353,29 @@ await withCleanup(
     assert.equal(options.previewSamples, 16);
     assert.equal(options.captureSamples, 16);
     assert.equal(options.maxSurfaceInteractions, 6);
+    // [VSC-R014] Explicit materials exercise worker capability negotiation.
+    const materialSource =
+      'param float radius = 1 [.1, 2]\nstartshape MAIN\nrule MAIN { MATERIAL { basecolor .9 .7 .2 reflectivity .2 } BALL { s $radius } }';
+    await compile(materialSource);
+    const advertised = await page.evaluate(
+      () => window.__commands.findLast((c) => c.type === 'compile').capabilities,
+    );
+    assert.ok(advertised.supportedMaterialModels.includes('surface-v1'));
+    if (!(await page.locator('#parameters').evaluate((node) => node.open)))
+      await page.locator('summary').click();
+    await page.locator('input[aria-label="radius"]').fill('1.25');
+    await page.locator('input[aria-label="radius"]').press('Tab');
+    await page.waitForFunction(() => !document.querySelector('#stl').disabled);
+    await page.locator('#restart').click();
+    await page.waitForFunction(() => !document.querySelector('#stl').disabled);
+    // Raster backends in the pinned engine do not support explicit materials.
+    await page.selectOption('#backend', 'webgl2');
+    await page.waitForFunction(() =>
+      document.querySelector('#errors').textContent.includes('surface-v1'),
+    );
+    assert.equal(await page.locator('#png').isDisabled(), true);
+    await page.selectOption('#backend', 'pathtracer');
+    await page.waitForFunction(() => !document.querySelector('#stl').disabled);
     await page.evaluate(() => {
       window.__events = [];
     });
@@ -379,7 +402,8 @@ await withCleanup(
       return colored;
     }, rayPng);
     assert.ok(rayColors > 100, `Ray PNG has only ${rayColors} model pixels`);
-    await writeFile('/tmp/modeler-vscode-ray.png', rayBytes);
+    await writeFile('/tmp/modeler-vscode-ray-material.png', rayBytes);
+    await compile(source);
     await page.evaluate(() => {
       window.__traceLost = true;
     });
@@ -447,7 +471,7 @@ await withCleanup(
     assert.equal(writes, 0);
     await context.close();
     console.log(
-      'PASS [VSC-R003] [VSC-R004] [VSC-R005] [VSC-R006] [VSC-R007] [VSC-R008] [VSC-R010] [VSC-R011] [VSC-R012] [VSC-R013] GPU preview/exports/controls/fonts/timeout/recovery; no writes',
+      'PASS [VSC-R003] [VSC-R004] [VSC-R005] [VSC-R006] [VSC-R007] [VSC-R008] [VSC-R010] [VSC-R011] [VSC-R012] [VSC-R013] [VSC-R014] GPU preview/exports/controls/fonts/timeout/recovery; no writes',
     );
   },
   async () => {

@@ -104,7 +104,12 @@ function send(command: RuntimeCommand) {
     id,
     setTimeout(() => stopWorker('The model worker exceeded its deadline.'), timeoutMs),
   );
-  worker.postMessage({ id, command });
+  // The worker bridge must describe the actual renderer for material validation.
+  const capabilities = command.type === 'compile' ? renderer?.getCapabilities?.() : undefined;
+  worker.postMessage({
+    id,
+    command: capabilities ? { ...command, capabilities } : command,
+  });
 }
 async function startWorker() {
   const generation = ++workerGeneration;

@@ -120,3 +120,55 @@ test('[VSC-R006] font binding after deleting source reports its missing startsha
   assert.ok(!events.some((e) => e.type === 'geometry' && e.revision === 2));
   runtime.dispose();
 });
+
+test('[VSC-R014] forwards material capabilities, retains them for params/fonts and clears them on source compile', async () => {
+  const { runtime, events } = setup();
+  const materialSource =
+    'param float radius = 1 [.1, 2]\nstartshape MAIN\nrule MAIN { MATERIAL { basecolor .9 .7 .2 reflectivity .2 } BALL { s $radius } }';
+  const capabilities = {
+    contractVersion: 1 as const,
+    technology: 'webgpu' as const,
+    mode: 'path-traced' as const,
+    supportedFeatures: ['shadows', 'progressive'] as const,
+    enabledFeatures: ['shadows', 'progressive'] as const,
+    supportedMaterialModels: ['surface-v1'],
+  };
+  const succeeded = () => events.some((e) => e.type === 'compiled' && e.ok);
+  const rejected = () =>
+    events.some((e) => e.type === 'error' && e.message.includes('does not support surface-v1'));
+  try {
+    await runtime.handle({ type: 'compile', revision: 1, source: materialSource, capabilities });
+    assert.ok(succeeded(), JSON.stringify(events.filter((e) => e.type === 'error')));
+    assert.ok(
+      events.some(
+        (e) => e.type === 'geometry' && e.buffers.materialIds?.some((id) => id !== 0xffffffff),
+      ),
+    );
+    events.length = 0;
+    await runtime.handle({ type: 'params', revision: 2, params: { radius: 1.5 } });
+    assert.ok(succeeded());
+    events.length = 0;
+    const fs = await import('node:fs');
+    const bytes = Uint8Array.from(
+      fs.readFileSync(new URL('./fixtures/profile.otf', import.meta.url)),
+    ).buffer;
+    await runtime.handle({ type: 'font', revision: 3, source: materialSource, bytes });
+    assert.ok(succeeded());
+    events.length = 0;
+    await runtime.handle({ type: 'compile', revision: 4, source: materialSource });
+    assert.ok(rejected(), 'missing capabilities must clear earlier material support');
+    events.length = 0;
+    await runtime.handle({ type: 'compile', revision: 5, source: materialSource, capabilities });
+    assert.ok(succeeded());
+    events.length = 0;
+    await runtime.handle({
+      type: 'compile',
+      revision: 6,
+      source: materialSource,
+      capabilities: { ...capabilities, supportedMaterialModels: [] },
+    });
+    assert.ok(rejected(), 'new descriptor must replace earlier material support');
+  } finally {
+    runtime.dispose();
+  }
+});

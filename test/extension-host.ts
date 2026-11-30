@@ -24,10 +24,16 @@ export async function run() {
     content: source,
   });
   await vscode.window.showTextDocument(document);
-  await waitFor(
-    () => !vscode.languages.getDiagnostics(document.uri).length,
-    'Initial diagnostics failed',
-  );
+  await waitFor(async () => {
+    const symbols = await vscode.commands.executeCommand<vscode.DocumentSymbol[]>(
+      'vscode.executeDocumentSymbolProvider',
+      document.uri,
+    );
+    return (
+      symbols?.some((symbol) => symbol.name === 'HELPER') === true &&
+      !vscode.languages.getDiagnostics(document.uri).length
+    );
+  }, 'Initial language analysis did not provide HELPER without diagnostics');
   const symbols = await vscode.commands.executeCommand<vscode.DocumentSymbol[]>(
     'vscode.executeDocumentSymbolProvider',
     document.uri,

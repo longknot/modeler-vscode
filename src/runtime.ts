@@ -1,6 +1,6 @@
 import { type FontResource, type ModelerView, createModeler } from 'modeler-v2';
 import { loadFont } from 'modeler-v2/fonts';
-import type { RenderBackend } from 'modeler-v2/render';
+import type { BackendCapabilities, RenderBackend } from 'modeler-v2/render';
 import { analyze } from './analysis.js';
 import type { ModelState, RuntimeCommand, RuntimeEvent } from './messages.js';
 import { MAX_FONT_BYTES, MAX_SOURCE_BYTES } from './protocol.js';
@@ -9,6 +9,7 @@ export class Runtime {
   private source = '';
   private revision = 0;
   private valid = false;
+  private capabilities: BackendCapabilities | undefined;
   private fonts: Record<string, FontResource> = Object.create(null);
   private nextCapture = 0;
   private captures = new Map<
@@ -17,7 +18,9 @@ export class Runtime {
   >();
   constructor(private readonly emit: (event: RuntimeEvent) => void) {}
   private backend(): RenderBackend {
+    const capabilities = this.capabilities;
     return {
+      ...(capabilities ? { getCapabilities: () => capabilities } : {}),
       resize() {},
       isAvailable: () => true,
       dispose() {},
@@ -86,6 +89,7 @@ export class Runtime {
     try {
       switch (command.type) {
         case 'compile':
+          this.capabilities = command.capabilities;
           this.revision = command.revision;
           this.cancelCaptures();
           this.compile(command.source, true);

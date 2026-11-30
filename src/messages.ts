@@ -1,5 +1,5 @@
 import type { GeometryBuffers, ParamMetadata, Params } from 'modeler-v2';
-import type { RenderFrame } from 'modeler-v2/render';
+import type { BackendCapabilities, RenderFrame } from 'modeler-v2/render';
 export interface Issue {
   code: string;
   message: string;
@@ -13,7 +13,7 @@ export interface ModelState {
   duration: number;
 }
 export type RuntimeCommand =
-  | { type: 'compile'; revision: number; source: string }
+  | { type: 'compile'; revision: number; source: string; capabilities?: BackendCapabilities }
   | { type: 'font'; revision: number; bytes: ArrayBuffer; source: string }
   | { type: 'params'; revision: number; params: Params }
   | { type: 'orbit'; revision: number; dx: number; dy: number }

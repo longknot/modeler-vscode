@@ -127,6 +127,16 @@ number. A bundled engine = pinned npm tarball in vendor plus built-in bundles.
   The selected renderer MUST serve scene-only PNG capture with current camera
   and samples through the existing host authorization and generation guards.
 
+- **VSC-R014** (MUST) Every source compile sent to the model worker MUST carry
+  the selected renderer's public capability descriptor when available. The worker
+  backend bridge MUST expose that descriptor through getCapabilities for that
+  compilation and subsequent parameter/font recompiles. Source compile after a
+  renderer switch or worker restart MUST replace it with the current descriptor;
+  absence MUST clear any earlier descriptor. The bridge MUST NOT advertise
+  capabilities that the selected backend did not report. Surface-v1 MATERIAL
+  scenes MUST compile, render and export PNG with the ray tracer selected, while
+  unsupported backends MUST retain the engine's material rejection behavior.
+
 ## Grammar and Interface
 
 No DSL changes. Extension id longknot.modeler-vscode, language id modeler-mdg.
@@ -187,6 +197,14 @@ Then progress reaches the selected target and scene PNG export contains the mode
 Given ray tracing cannot start
 When its startup rejects
 Then exports remain disabled and another renderer can be selected
+
+Given a scene with an explicit MATERIAL
+When WebGPU ray tracing is selected and the worker compiles or restarts
+Then it accepts the material and scene-only PNG contains the model
+
+Given a backend without surface-v1 support
+When the same material scene is compiled
+Then the engine reports unsupported materials and export remains disabled
 ```
 
 ## Test Plan
@@ -206,6 +224,7 @@ Then exports remain disabled and another renderer can be selected
 | VSC-R011 | test/orbit.test.ts + test/browser.mjs |
 | VSC-R012 | test/browser.mjs (GPU progress, controls, failure and switch recovery) |
 | VSC-R013 | test/lighting.test.ts + test/browser.mjs (ray PNG) |
+| VSC-R014 | test/runtime.test.ts (capability forwarding/retention/reset) + test/browser.mjs (MATERIAL compile/restart/PNG/backend switching) |
 
 ## Parity Notes
 
@@ -217,6 +236,27 @@ engine workers and a 3D preview instead of Mantra's CLI/debugger/notebook featur
 None for this change. Module resolution remains deferred.
 
 ## Changelog
+
+- 2026-11-30 — Implemented and Verified VSC-R014 after independent conformance
+  review. The new runtime regression reproduced the exact surface-v1 error before
+  the fix;18unit tests and14/14 traceability now pass. Native NVIDIA browser tests
+  cover MATERIAL compilation, params, restart, raster rejection/tracer recovery
+  and colored ray PNG. Rebuilt VSIX inspection and actual isolated VSCode1.148
+  host pass under Xvfb/SwiftShader. Host harness now waits for positive analysis
+  readiness; original symbol/navigation/completion/preview assertions remain.
+
+
+- 2026-11-30 — Approved VSC-R014 under ADR-0009 after independent
+  material_spec_review (approve) and spec-authoring self-review. Descriptor
+  provenance, replacement/clearing and material rejection remain explicit;
+  runtime witnesses cover removal of previously advertised material support.
+
+
+- 2026-11-30 — Proposed VSC-R014 to repair missing capability propagation in
+  the worker bridge. Existing tests used legacy colors, missing explicit MATERIAL
+  compilation. Plan: tagged runtime tests first, pass public descriptors on compile,
+  retain through parameter/font updates, GPU MATERIAL/PNG/restart/switch regression.
+
 
 - 2026-11-30 — Implemented and Verified VSC-R011..013 after independent
   conformance_review (pass). Extension check/package passes17tests and13/13

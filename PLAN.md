@@ -25,3 +25,12 @@ Approved amendment VSC-R011..013 after independent spec_review.
 
 Run extension and engine full checks, actual host, package inspection, independent
 conformance review, and document evidence in HANDOVER.md.
+
+
+## Material capability bridge repair — VSC-R014
+
+Forward the selected renderer's descriptor with each source compile, expose it
+from the worker bridge, and retain only for that ModelerView lifetime. Tests first:
+runtime MATERIAL acceptance/params/font/replacement/clearing, actual browser material
+compilation/restart/raster rejection/tracer recovery/colored PNG. Run full extension
+check/package, browser and isolated VS Code host; record independent reviews.

@@ -23,3 +23,11 @@ nav select,#presets { max-width:190px; min-width:0; }
 #trace-progress { font-size:.85em; overflow-wrap:anywhere; }
 #font-status:empty { display:none; } label { font-size:.9em; }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior:auto; } }
+
+#actions-menu { position:relative; margin-left:auto; }
+#actions-toggle { list-style:none; padding:4px 6px; border:1px solid var(--vscode-input-border,#626978); border-radius:3px; line-height:1; font-size:1.15em; }
+#actions-toggle::-webkit-details-marker { display:none; }
+#action-items { position:absolute; z-index:10; top:calc(100% + 4px); right:0; display:grid; gap:4px; width:170px; max-width:calc(100vw - 16px); padding:6px; border:1px solid var(--vscode-menu-border,#626978); border-radius:4px; background:var(--vscode-menu-background,#292e38); box-shadow:0 4px 12px #0006; }
+#action-items button { text-align:left; background:transparent; border-color:transparent; }
+#action-items button:hover:enabled { background:var(--vscode-menu-selectionBackground,#414b5b); }
+#animation { max-width:900px; margin:6px auto; }

@@ -2,76 +2,69 @@
 
 ## Objective and completed work
 
-Owner reported LANG-E014 Unexpected character backslash compiling rollercoaster-pov.
-Root cause: extension vendored engine snapshot was from2026-11-29, predating Verified
-SPEC-0350 explicit rule continuations. The sample syntax was correct.
+Owner requested moving at least STL/PNG/Open Font into a native tab menu or a cog
+menu, and moving playback below the scene or into a hover overlay. Implemented the
+allowed cog-menu and always-visible-below-scene options in modeler-vscode.
 
-- Refreshed engine only through scripts/sync-engine.mjs, which ran the full engine
-  checks/build before packing. No engine or webapp sample source changes.
-- Reinstalled refreshed local tarball offline with a fresh /tmp npm cache after
-  discarding only old generated node_modules/modeler-v2 and its old lock entry.
-  npm regenerated the entry: lockfile diff is only the archive's SHA512 integrity.
-  Verified SHA512 against actual tarball and installed AST continuation field.
-- Added approved VSC-R017, isolated continuation fixture and regression tests for
-  analysis, LANG-E009 dangling-marker diagnostics, chained command/marked repeat
-  target geometry extents, camera seek/reseek determinism and actual browser worker.
-- README/changelog/plan/spec/traceability updated. Engine source and sample stay
-  authoritative; backslashes must not be stripped or interpreted as text processing.
+- Toolbar keeps backend, Compile, Reset view, Restart; cog Preview actions at right
+  contains the existing STL/PNG/Open Font buttons without duplicates.
+- Native details disclosure starts closed. Enter/Space activate it; normal Tab
+  navigation reaches buttons. Escape closes and focuses trigger; outside click
+  closes without moving focus; invoking an enabled action closes/focuses trigger.
+- Export disabled states, action IDs, IPC, revision/token/trust guards and native
+  dialogs remain intact. No privilege-boundary or engine/API changes.
+- Positive-duration playback row now directly below canvas and before status/errors;
+  persistent without hover, hidden for static models. Existing playback/seek/pause
+  logic unchanged. Parameters/presets stay above scene; ray settings still collapsed
+  by default and retain open state through source/backend changes.
+- Approved VSC-R018..019 and amended VSC-R016 toolbar inventory before implementation,
+  independent actions_spec_review approved and actions_conformance_review passed.
 
 ## Evidence
 
-- Independent continuation_spec_review approved amendment under ADR-0009. Independent
-  continuation_conformance_review found no code/spec/test blockers; final
-  verification evidence is complete. Tests first reproduced exact old-lexer LANG-E014 in analysis and worker.
-  /tmp/modeler-vscode-continuation-red.log.
-- Full engine check:869tests pass/16optional skips,222passing files, specs/trace/build
-  pass. /tmp/modeler-vscode-continuation-sync.log. Script completed and refreshed
-  vendor/modeler-v2-0.1.0.tgz; vendor/ENGINE.md records snapshot SHA256.
-- Extension npm run package:20/20unit tests, strict typecheck/lint,17/17requirements
-  without orphan tags, build and standalone VSIX inspection20entries pass.
-  /tmp/modeler-vscode-continuation-package.log.
-- Actual webapp/public/samples/rollercoaster-pov.mdg analyzed and compiled by the
-  extension Runtime against installed refreshed package:39168triangles,duration32s,
-  finite geometry, seek0→8→0 changes then exactly reproduces view matrix, no errors.
-  /tmp/modeler-vscode-coaster-smoke.log; verification script in /tmp, no sample edits.
-- Native Chrome158.0.8127.88 NVIDIA/Pascal fallback=false browser passes bundled
-  continuation compile/timeline seek plus all existing rendering/material/PNG/font/
-  compact layout/error/race/recovery regressions; no page errors or network writes.
-  /tmp/modeler-vscode-continuation-browser.log.
-- Actual isolated VSCode1.148 host passes activation/language services/preview/tab
-  tracking with no sibling engine or node_modules runtime dependency, Xvfb/SwiftShader.
-  /tmp/modeler-vscode-continuation-packaged.log. This is software GPU host evidence;
-  NVIDIA evidence is from the native browser, not VS Code.
+- Browser regression first reproduced missing menu before implementation.
+  /tmp/modeler-vscode-actions-red.log.
+- npm run package:20/20unit tests, strict typecheck/lint,19/19requirements without
+  orphan tags, build and standalone VSIX inspection20entries pass.
+  /tmp/modeler-vscode-actions-package.log.
+- Native Chrome158.0.8127.88 NVIDIA/Pascal fallback=false browser suite passes menu
+  Enter/Space/Tab/Escape, outside/action close, font request and actual STL/PNG exports,
+  failed-compile disabled export buttons,320px menu bounds/no overflow, playback
+  below canvas/above status, static hide and existing seek/play/worker/material/
+  continuation/race/recovery tests. No page errors or network writes.
+  /tmp/modeler-vscode-actions-browser.log.
+- Inspected /tmp/modeler-vscode-actions-playback.png:320px preview with cog at right
+  and Play/slider/clock directly below the scene without overlap.
+- Isolated VSCode1.148 host with built VSIX passes activation, language services,
+  preview, native tab tracking/focus/close, without sibling sources/node_modules.
+  /tmp/modeler-vscode-actions-packaged.log. Xvfb/Electron SwiftShader host evidence
+  is distinct from native NVIDIA browser evidence.
+- Engine source/tarball/lockfile unchanged in this task. Last full core check remains
+  869tests passed/16optional skips, all spec/trace/build checks, recorded in
+  /tmp/modeler-vscode-continuation-sync.log.
 
-## Next task and decisions
+## Next action and decisions
 
-Install rebuilt modeler-vscode-0.1.0.vsix and reload VS Code; rollercoaster POV should
-compile and Play/scrub. Extension builds remain standalone and never read sibling
-sources at runtime. Packaged version remains0.1.0, snapshot identified by hashes.
-No open syntax question; keep regression fixture so a future snapshot cannot silently
-lose continuation support. Reuse public engine semantics instead of stripping syntax.
+Install rebuilt modeler-vscode-0.1.0.vsix and reload VS Code. Use the cog for exports
+and Open Font; playback appears below scene. No unresolved task questions.
 
-Prior features remain: current-file native tab titles without duplicate content filename,
-compact toolbar/direct playback+metadata, default-collapsed ray settings, ray material
-capability propagation, authored-light preservation and studio conversion, webapp-parity
-mouse orbit and worker/backend/revision/export generation guards. Advanced photon/cache
-controls remain webapp-only; module resolution deferred; fonts reselect after restart.
+Prior features remain: explicit continuation-capable bundled engine (SPEC0350),
+actual rollercoaster POV verified39168triangles/32seconds/seek0→8→0; native current-file
+preview title, no duplicate filename; material capability bridge and ray defaults;
+webapp-parity orbit and existing export-generation/revision guards. Advanced ray
+photon/cache controls remain webapp-only; module resolution deferred. Fonts require
+reselection after worker restart.
 
 ## Repo state and cautions
 
 Separate modeler-vscode repository on main. Significant verified changes committed
-locally after all verification; no push/publication. No unrelated sibling work staged.
-Generated dist/media JS/VSIX/test editor are ignored. Archive and lockfile committed
-together; ordinary npm builds do not resync engine. For same-version local archives,
-verify installed contents as well as root lock integrity to avoid stale npm caches.
+locally; no push/publication. No unrelated sibling work staged or edited. Generated
+VSIX/dist/media JS/test editor ignored. The engine archive and lock remain in sync.
+SPEC-VSC-0001 is Verified.
 
-Integration checks use escalation for sandbox localhost/process/tsx IPC restrictions.
-Unset ELECTRON_RUN_AS_NODE when launching downloaded VSCode1.148 under Xvfb. Host uses
-SwiftShader; native browser must report NVIDIA/Pascal fallback=false separately. Run
-host checks sequentially as they share profile. Host test explicitly restores source
-group focus before closing its document and waits for actual native title state.
+Sandbox requires escalation for localhost/browser/host integration. Unset
+ELECTRON_RUN_AS_NODE when launching downloaded VSCode under Xvfb. Run host tests
+sequentially because they share profile; explicitly restore source group focus
+before closing its editor. Do not treat native browser evidence as NVIDIA in VS Code.
 
-Engine archive SHA256: 2ec8afb16f21e85b6c41d84d5a3452463c7a430368c5669c83e3b3c4f7931a73
-VSIX SHA256: 7ca45230c5f0ebae773e89f3c6f5eb88c12ed946043c774ff33b6b487465f138
-
-SPEC-VSC-0001 is Verified. All required checks completed.
+VSIX SHA256: 745cc7d400d947ea861a8809d6007b4cb759efc592e221a3789b341dc5d9b31d

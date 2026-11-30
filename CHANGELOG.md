@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Move STL/PNG exports and Open Font into a cog actions menu.
+- Place persistent playback controls directly below the scene.
+
 - Refresh bundled engine to accept explicit backslash rule continuations used by
   the rollercoaster samples, including chained camera tracks.
 

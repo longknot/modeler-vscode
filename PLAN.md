@@ -54,3 +54,13 @@ reinstall from that archive and verify lockfile/installed archive integrity. Run
 extension check/package, actual GPU worker regression with continuation/seek, actual
 rollercoaster-pov compile/seek, isolated VSIX host, independent conformance review.
 Do not edit engine or webapp sources to bypass the syntax.
+
+
+## Cog actions and playback row — VSC-R018..019
+
+Use native details disclosure at toolbar right for existing STL/PNG/font buttons,
+retaining IDs, disabled states and host-token protocol. Close on enabled action,
+Escape (focus trigger) and outside click. Move animation row directly below canvas
+before status, preserve static hide and all playback handlers. Browser tests first
+for menu keyboard/dismiss/action/disabled/narrow bounds and playback geometry/seek.
+Run extension package, native GPU browser, isolated host and independent review.

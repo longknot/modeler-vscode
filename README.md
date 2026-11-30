@@ -16,7 +16,7 @@ code --install-extension modeler-vscode-0.1.0.vsix
 3. Edit normally. The preview updates after a short delay. **Ctrl+Enter**
    (**Cmd+Enter** on macOS) explicitly compiles the current source.
 4. Drag to orbit, scroll to zoom, or use **Reset view**.
-5. Use **Export STL** or **Export PNG** and choose a destination.
+5. Open the **⚙ Preview actions** menu for **Export STL**, **Export PNG**, or **Open font**.
 
 The installed extension includes its engine. It needs no source checkout, npm,
 external CLI, browser executable or local HTTP server. It supports desktop VS
@@ -44,8 +44,10 @@ The GPU adapter belongs to the VS Code/Electron environment; this extension does
 not launch Chrome or force an NVIDIA adapter.
 
 The preview tab tracks the bound filename. The compact toolbar keeps the renderer
-and actions visible; playback and parameter/preset inputs appear for models that
-provide them. **Ray tracing settings** starts collapsed; expand it for sample/depth
+and Compile/Reset/Restart visible. A **⚙ Preview actions** menu groups STL/PNG
+exports and Open Font. Playback appears directly below the scene for animated models;
+parameter/preset inputs remain above the scene. The actions menu supports keyboard
+activation and Escape, and closes after an action or an outside click. **Ray tracing settings** starts collapsed; expand it for sample/depth
 controls and progress. Its disclosure state lasts for the webview session.
 
 Mouse orbit matches the webapp’s direction and sensitivity, scaled to viewport size.
@@ -68,7 +70,7 @@ previews pause playback. Closing or switching documents invalidates old exports.
 
 ## Local fonts
 
-Use **Modeler: Open Local Font**, or **Open font** in the preview, and select a
+Use **Modeler: Open Local Font**, or **Open font** in the preview’s cog menu, and select a
 TTF/OTF file. It binds `local-font` for a profile such as:
 
 ```mdg

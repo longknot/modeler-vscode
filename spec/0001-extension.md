@@ -144,7 +144,8 @@ number. A bundled engine = pinned npm tarball in vendor plus built-in bundles.
   new document binds. Focusing the preview or an unrelated editor MUST retain
   the bound title. The webview MUST NOT repeat the bound filename in its content.
 - **VSC-R016** (MUST) The webview MUST use a compact wrapping toolbar with the
-  backend selector and existing compile/reset/export/font/restart actions. Playback
+  backend selector and compile/reset/restart actions, with export/font actions
+  accessible through VSC-R018. Playback
   controls for positive-duration models and parameter/preset inputs for models
   with metadata MUST be visible without opening any disclosure. Ray-specific
   sample/depth controls and progress MUST live in a keyboard-operable `Ray tracing
@@ -163,6 +164,20 @@ number. A bundled engine = pinned npm tarball in vendor plus built-in bundles.
   integrity together and retain standalone build/VSIX behavior. Verification MUST
   include an isolated continuation fixture and actual rollercoaster-pov.mdg compile
   and seek evidence; samples and engine source MUST NOT be rewritten to avoid syntax.
+
+- **VSC-R018** (MUST) Export STL, Export PNG and Open Font MUST be grouped in a
+  cog-triggered `Preview actions` disclosure at the right of the webview toolbar,
+  initially closed, without duplicate action buttons outside it. Opening it MUST
+  expose normally tabbable buttons; Enter/Space on its trigger MUST toggle it.
+  Escape MUST close it and focus its trigger; clicking outside MUST close it;
+  invoking an enabled action MUST close it and use the existing action protocol.
+  Export buttons MUST retain their compiled-state disabled behavior and host token/
+  revision/trust guards. The menu MUST remain within the320CSS-pixel viewport.
+- **VSC-R019** (MUST) The positive-duration playback row (Play/Pause, time slider,
+  time display) MUST appear directly below the scene canvas and before status/error
+  text, remain visible without hover, and retain its existing play/pause/seek and
+  hidden-preview pause behavior. Static models MUST hide the row. At320CSS pixels
+  the row MUST remain within the viewport, with no overlap on the scene or actions.
 
 ## Grammar and Interface
 
@@ -248,6 +263,16 @@ When language analysis and preview compilation run against the bundled engine
 Then there is no unexpected-backslash diagnostic and subsequent pieces use prior exits
 When a camera track using those pieces seeks forward
 Then its sampled view changes reproducibly
+
+Given a successfully compiled preview
+When Preview actions is expanded with keyboard or pointer
+Then STL, PNG and Open Font are accessible inside the menu
+When Escape, an outside click or an enabled action is used
+Then the menu closes and existing action guards remain effective
+
+Given a model with positive duration
+When the preview is rendered
+Then playback controls are visible directly below the canvas without covering it
 ```
 
 ## Test Plan
@@ -271,6 +296,8 @@ Then its sampled view changes reproducibly
 | VSC-R015 | test/extension-host.ts (native tab switching/close/focus) + test/browser.mjs (no duplicate filename) |
 | VSC-R016 | test/browser.mjs (default collapse, keyboard disclosure, primary controls, narrow layout and state preservation) |
 | VSC-R017 | test/analysis.test.ts + test/runtime.test.ts + test/browser.mjs + actual rollercoaster compile/seek smoke log |
+| VSC-R018 | test/browser.mjs (menu keyboard/pointer/outside/Escape/actions/disabled exports/narrow viewport) |
+| VSC-R019 | test/browser.mjs (playback placement/static hide/play/pause/seek/narrow viewport) |
 
 ## Parity Notes
 
@@ -282,6 +309,27 @@ engine workers and a 3D preview instead of Mantra's CLI/debugger/notebook featur
 None for this change. Module resolution remains deferred.
 
 ## Changelog
+
+- 2026-11-30 — Implemented and Verified VSC-R018..019 and VSC-R016 amendment
+  after independent actions_conformance_review (pass). Package/check passes20unit
+  tests and19/19requirements; native NVIDIA browser verifies menu keyboard/dismissal,
+  action protocol/disabled guards and playback below canvas at320px. Standalone
+  VSIX inspection and actual isolated VSCode1.148/SwiftShader host pass. Inspected
+  screenshot of narrow preview with playback below scene. No engine/API changes.
+
+
+- 2026-11-30 — Approved VSC-R018..019 and VSC-R016 amendment under ADR-0009
+  after independent actions_spec_review and spec-authoring self-review. Existing
+  export authorization is unchanged; browser tests cover actual menu invocation,
+  disabled actions, both keyboard toggles and playback geometry at narrow width.
+
+
+- 2026-11-30 — Proposed owner-requested actions menu and playback below scene
+  (VSC-R018..019); amended VSC-R016 toolbar inventory. Use a cog disclosure within
+  the webview, an owner-approved alternative to native tab actions, preserving
+  existing buttons/guards/protocol. Playback stays persistently visible below the
+  canvas rather than requiring hover. Plan browser action/keyboard/geometry tests.
+
 
 - 2026-11-30 — Implemented and Verified VSC-R017. Sync-engine full core check
   passes869tests/16optional skips before packaging; refreshed tarball SHA512 matches

@@ -182,13 +182,55 @@ await withCleanup(
         ),
       );
     };
+    const action = async (id) => {
+      if (!(await page.locator('#actions-menu').evaluate((node) => node.open)))
+        await page.locator('#actions-toggle').click();
+      await page.locator(`#${id}`).click();
+      assert.equal(await page.locator('#actions-menu').evaluate((node) => node.open), false);
+    };
     await compile(source);
+    // [VSC-R018] Cog actions preserve disabled guards and support keyboard/dismissal.
+    assert.equal(await page.locator('#actions-menu').count(), 1);
+    assert.equal(await page.locator('#actions-menu').evaluate((node) => node.open), false);
+    assert.equal(await page.locator('#stl').isHidden(), true);
+    assert.equal(await page.locator('#animation').isHidden(), true);
+    await page.locator('#actions-toggle').focus();
+    await page.keyboard.press('Enter');
+    for (const id of ['stl', 'png', 'font']) {
+      assert.equal(await page.locator(`#actions-menu #${id}`).count(), 1);
+      assert.equal(await page.locator(`#${id}`).isVisible(), true);
+      await page.keyboard.press('Tab');
+      assert.equal(
+        await page.locator(`#${id}`).evaluate((node) => node === document.activeElement),
+        true,
+      );
+    }
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('#actions-menu').evaluate((node) => node.open), false);
+    assert.equal(
+      await page.locator('#actions-toggle').evaluate((node) => node === document.activeElement),
+      true,
+    );
+    await page.keyboard.press('Space');
+    assert.equal(await page.locator('#actions-menu').evaluate((node) => node.open), true);
+    await page.locator('#reset').click();
+    assert.equal(await page.locator('#actions-menu').evaluate((node) => node.open), false);
+    await action('font');
+    assert.ok(
+      await page.evaluate(() =>
+        window.__events.some((e) => e.type === 'request' && e.action === 'font'),
+      ),
+    );
     // [VSC-R015] [VSC-R016] Compact primary controls and no duplicate filename.
     assert.equal(await page.locator('#name').count(), 0);
     assert.equal(await page.getByText('test.mdg', { exact: true }).count(), 0);
     assert.equal(await page.locator('#backend').isVisible(), true);
     await page.setViewportSize({ width: 320, height: 900 });
+    await page.locator('#actions-toggle').click();
+    const menuBox = await page.locator('#action-items').boundingBox();
+    assert.ok(menuBox.x >= 0 && menuBox.x + menuBox.width <= 320);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await page.keyboard.press('Escape');
     await page.setViewportSize({ width: 900, height: 1100 });
     // [VSC-R011] Exercise actual pointer capture, CSS dimensions and worker IPC.
     const box = await page.locator('#scene').boundingBox();
@@ -225,6 +267,10 @@ await withCleanup(
     );
     assert.equal(await page.locator('#stl').isDisabled(), true);
     assert.ok((await page.locator('#errors').textContent()).includes('Injected GPU'));
+    await page.locator('#actions-toggle').click();
+    assert.equal(await page.locator('#png').isDisabled(), true);
+    assert.equal(await page.locator('#stl').isDisabled(), true);
+    await page.keyboard.press('Escape');
     await page.evaluate(() => {
       window.__failRenderer = false;
     });
@@ -234,7 +280,7 @@ await withCleanup(
       .screenshot({ path: '/tmp/modeler-vscode-preview.png' });
     assert.ok(visible.length > 3000);
     for (const format of ['stl', 'png']) {
-      await page.locator(`#${format}`).click();
+      await action(format);
       await page.waitForFunction(
         (format) =>
           window.__events.some(
@@ -282,7 +328,22 @@ await withCleanup(
     await compile(
       'param float radius = 1 [.1, 2]\nduration 2\nstartshape MAIN\nrule MAIN { R 1 BALL { s $radius } }',
     );
+    // [VSC-R019] Playback is below the canvas, above status, visible without hover.
     assert.equal(await page.locator('#play').isVisible(), true);
+    const canvasBox = await page.locator('#scene').boundingBox();
+    const playbackBox = await page.locator('#animation').boundingBox();
+    const statusBox = await page.locator('#status').boundingBox();
+    assert.ok(playbackBox.y >= canvasBox.y + canvasBox.height);
+    assert.ok(playbackBox.y - canvasBox.y - canvasBox.height <= 12);
+    assert.ok(playbackBox.y + playbackBox.height <= statusBox.y);
+    await page.setViewportSize({ width: 320, height: 900 });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    const narrowCanvas = await page.locator('#scene').boundingBox();
+    const narrowPlayback = await page.locator('#animation').boundingBox();
+    assert.ok(narrowPlayback.y >= narrowCanvas.y + narrowCanvas.height);
+    assert.ok(narrowPlayback.x >= 0 && narrowPlayback.x + narrowPlayback.width <= 320);
+    await page.screenshot({ path: '/tmp/modeler-vscode-actions-playback.png', fullPage: true });
+    await page.setViewportSize({ width: 900, height: 1100 });
     assert.equal(await page.locator('#presets').isVisible(), true);
     assert.equal(await page.locator('input[aria-label="radius"]').isVisible(), true);
     await page.locator('input[aria-label="radius"]').fill('1.5');
@@ -324,7 +385,7 @@ await withCleanup(
     await page.evaluate(() => {
       window.__holdCaptures = true;
     });
-    await page.locator('#png').click();
+    await action('png');
     await page.waitForFunction(() => window.__captures.length === 1);
     await page.locator('#restart').click();
     await page.waitForFunction(() =>
@@ -332,7 +393,7 @@ await withCleanup(
         (e) => e.type === 'compiled' && e.ok && e.revision === window.__revision,
       ),
     );
-    await page.locator('#png').click();
+    await action('png');
     await page.waitForFunction(() => window.__captures.length === 2);
     await page.evaluate(() => {
       const c = window.__captures[0];
@@ -427,7 +488,7 @@ await withCleanup(
     await page.evaluate(() => {
       window.__events = [];
     });
-    await page.locator('#png').click();
+    await action('png');
     await page.waitForFunction(() =>
       window.__events.some((e) => e.type === 'exportData' && e.format === 'png'),
     );
@@ -520,7 +581,7 @@ await withCleanup(
     assert.equal(writes, 0);
     await context.close();
     console.log(
-      'PASS [VSC-R003] [VSC-R004] [VSC-R005] [VSC-R006] [VSC-R007] [VSC-R008] [VSC-R010] [VSC-R011] [VSC-R012] [VSC-R013] [VSC-R014] [VSC-R015] [VSC-R016] [VSC-R017] GPU preview/exports/controls/fonts/timeout/recovery; no writes',
+      'PASS [VSC-R003] [VSC-R004] [VSC-R005] [VSC-R006] [VSC-R007] [VSC-R008] [VSC-R010] [VSC-R011] [VSC-R012] [VSC-R013] [VSC-R014] [VSC-R015] [VSC-R016] [VSC-R017] [VSC-R018] [VSC-R019] GPU preview/exports/controls/fonts/timeout/recovery; no writes',
     );
   },
   async () => {

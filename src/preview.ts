@@ -471,8 +471,24 @@ window.addEventListener('message', (event: MessageEvent<HostMessage>) => {
     }
   }
 });
+function closeActions(focusTrigger = false) {
+  el<HTMLDetailsElement>('actions-menu').open = false;
+  if (focusTrigger) el('actions-toggle').focus();
+}
 for (const action of ['compile', 'reset', 'stl', 'png', 'font'] as const)
-  el(action).addEventListener('click', () => post({ type: 'request', action }));
+  el(action).addEventListener('click', () => {
+    post({ type: 'request', action });
+    if (action === 'stl' || action === 'png' || action === 'font') closeActions(true);
+  });
+document.addEventListener('click', (event) => {
+  if (event.target instanceof Node && !el('actions-menu').contains(event.target)) closeActions();
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && el<HTMLDetailsElement>('actions-menu').open) {
+    event.preventDefault();
+    closeActions(true);
+  }
+});
 el('restart').addEventListener('click', () => {
   enable(false);
   el('font-status').textContent = 'Font bindings cleared. Select the font again if needed.';

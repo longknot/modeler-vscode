@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Hide the visible Renderer label and use Codicon discard for Reset view, retaining accessible labels and tooltips.
+
 - Blend buttons and dropdowns into their panels with borderless transparent styling.
 - Move ray-tracing controls into a symbol-color backend-settings overlay, shared
   with the parameter panel space.

@@ -33,7 +33,7 @@ nav select { max-width:190px; min-width:0; }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior:auto; } }
 
 #toolbar-tools { display:flex; align-items:center; gap:6px; margin-left:auto; }
-#parameters-toggle,#backend-settings-toggle { display:flex; align-items:center; justify-content:center; padding:4px; }
+#reset,#parameters-toggle,#backend-settings-toggle { display:flex; align-items:center; justify-content:center; padding:4px; }
 #actions-menu { position:relative; }
 #actions-toggle { list-style:none; padding:4px 6px; border:0; background:transparent; border-radius:3px; line-height:1; font-size:1.15em; }
 #actions-toggle::-webkit-details-marker { display:none; }

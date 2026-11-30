@@ -44,7 +44,7 @@ The GPU adapter belongs to the VS Code/Electron environment; this extension does
 not launch Chrome or force an NVIDIA adapter.
 
 The preview tab tracks the bound filename. The compact toolbar keeps the renderer
-and Reset view visible. **⚙ Preview actions** contains Compile, Restart, STL/PNG
+dropdown and a `discard` Reset view icon visible (both retain labels/tooltips for accessibility). **⚙ Preview actions** contains Compile, Restart, STL/PNG
 exports, Open Font, and a **Presets** submenu. Presets is disabled when the model
 has no presets or the current preview is not compiled successfully. Playback appears directly below the scene for animated models;
 **Parameters** (Codicon `settings` icon left of the `gear` cog) opens a stacked overlay at the right

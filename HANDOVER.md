@@ -2,53 +2,37 @@
 
 ## Objective and completed work
 
-Owner requested borderless buttons/comboboxes matching panel backgrounds, plus a
-symbol-color button opening ray/additional backend settings in a right overlay.
-Complete in modeler-vscode; approved VSC-R024..025/amended016 before implementation.
-Independent backend_panel_spec_review and backend_panel_conformance_review pass.
-SPEC-VSC-0001 is Verified.
+Owner requested removing visible Renderer label and using Codicon discard for
+Reset view (corrected initial discord spelling). Complete in modeler-vscode.
+VSC-R016/023 amended, independently reviewed and approved under ADR-0009 before
+implementation; independent toolbar_label_conformance_review passes.
 
-- Buttons/selects/cog trigger have transparent rest backgrounds and no borders.
-  Existing hover/disabled affordances and2px keyboard focus outlines remain. Native
-  option lists receive themed menu foreground/background; number fields and panel
-  container borders retain existing styling.
-- Codicon symbol-color Backend settings button sits left of Parameters/cog pair.
-  Disabled for raster backends; selected ray tracing enables it even after startup
-  failure, allowing settings changes/retry. Default-hidden aside replaces ray details.
-- Ray tracing settings overlay reuses scene-panel positioning: inside right edge,
-  stacked samples/interactions/progress, bounded/scrollable at narrow widths. No
-  canvas resize or renderer recreation just from opening/closing.
-- Enter/Space toggle; opening focuses Samples. Close/Escape return focus to toggle
-  after any cog submenu/menu is dismissed. Parameter/backend panels mutually exclude.
-- Source/settings recompiles preserve backend panel state and settings values.
-  Actual renderer selection changes and document closure close it. Selected technology
-  tracking distinguishes settings rebuilds from renderer changes; existing async
-  generation/disposal/error guards remain untouched.
-- No engine/API/protocol/privilege-boundary changes; existing ray controls and all
-  export guards retained. Full Codicon font already bundled, no dependency change.
+- Renderer select now has aria-label/title Renderer, without visible wrapper text.
+- Reset is icon-only official codicon-discard, aria-hidden decorative glyph, retaining
+  aria-label/title Reset view and the same reset request/command/handler.
+- Reset shares existing icon-button alignment/padding. Borderless/theme/hover/focus
+  behavior retained. Existing pinned Codicon assets include discard; no new dependency
+  or font change. No engine/API/protocol changes. SPEC-VSC-0001 is Verified.
 
 ## Evidence
 
-- Browser test first reproduced missing backend toggle before implementation.
-  /tmp/modeler-vscode-backend-overlay-red.log.
+- Browser regression first reproduced missing discard glyph before implementation.
+  /tmp/modeler-vscode-toolbar-labels-red.log.
 - npm run package:24/24unit tests, strict typecheck/lint,25/25requirements without
   orphan tags, build and standalone VSIX inspection24entries pass. Exact upstream
   Codicon font/CSS/license byte checks remain passing.
-  /tmp/modeler-vscode-backend-overlay-package.log.
-- Native Chrome158.0.8127.88 NVIDIA/Pascal fallback=false browser verifies computed
-  zero borders/transparent backgrounds, themed option colors, visible keyboard focus,
-  symbol-color glyph, raster disable, default-hidden/toggle/Close/Escape/focus,
-  unchanged canvas bounds,320px panel bounds/overflow, no renderer disposal on toggle,
-  preserved source/settings state, both overlay-exclusion directions, renderer-change
-  closure and existing GPU/material/PNG/font/params/continuation/playback/worker/race/
-  failure/recovery cases. No page errors or network writes.
-  /tmp/modeler-vscode-backend-overlay-browser.log.
-- Inspected /tmp/modeler-vscode-backend-overlay.png: borderless controls, palette icon,
-  right settings panel and focus indicator. Test limits ray canvas to192CSSpx for
-  performance; overlay correctly shrinks/scrolls inside that scene at320px page width.
+  /tmp/modeler-vscode-toolbar-labels-package.log.
+- Native Chrome158.0.8127.88 NVIDIA/Pascal fallback=false browser verifies discard
+  glyph with actual loaded font, zero visible Renderer/Reset view text, retained
+  accessible names/tooltips, decorative aria-hidden and actual worker reset command,
+  plus existing style/overlay/params/presets/material/continuation/playback/export/
+  font/worker/race/failure/recovery suite. No page errors/network writes.
+  /tmp/modeler-vscode-toolbar-labels-browser.log.
+- Inspected updated /tmp/modeler-vscode-codicons.png: compact dropdown and discard
+  icon at upper left, existing tool icons at upper right, parameter overlay intact.
 - Actual isolated VSCode1.148/Xvfb/SwiftShader host confirms Codicon font load and
   activation/language services/preview/native tab lifecycle without sibling sources
-  or runtime node_modules. /tmp/modeler-vscode-backend-overlay-packaged.log.
+  or runtime node_modules. /tmp/modeler-vscode-toolbar-labels-packaged.log.
   Host software GPU evidence is distinct from native NVIDIA browser evidence.
 - Independent conformance review reran24unit tests and verified all final evidence.
 - Engine source/tarball/lockfile unchanged. Last core full check remains869tests
@@ -57,16 +41,15 @@ SPEC-VSC-0001 is Verified.
 
 ## Next action, decisions and open questions
 
-Install rebuilt modeler-vscode-0.1.0.vsix and reload VS Code. Use palette symbol-color
-for backend settings, sliders settings for parameters, gear for actions/Presets.
-Only ray tracing currently exposes additional backend settings; no raster controls
-were invented. Panel state preservation supersedes the earlier ray disclosure's
-cross-renderer open-state behavior. No unresolved task questions.
+Install rebuilt modeler-vscode-0.1.0.vsix and reload VS Code. No unresolved task
+questions. Hover/select accessibility labels retain control meaning despite less
+visible text.
 
-Prior features retained: local official Codicons settings/gear/play/debug-pause with
-accessible playback states and font-load witness; parameter overlay/exact fields/
-sliders/type/focus guards; cog Compile/Restart/export/font/Presets; playback below
-scene; continuation-capable engine and actual coaster evidence39168triangles/32s;
+Prior features retained: borderless panel-blended controls with focus outlines;
+symbol-color backend overlay disabled for raster, sharing scene space with parameter
+overlay; parameter numeric sliders/exact fields/type/focus guards; gear menu Compile/
+Restart/export/font/Presets; Codicon play/debug-pause with accessible state; playback
+below scene; continuation engine and actual coaster evidence39168triangles/32s;
 source-bound native tab title, material capability bridge, ray lighting, webapp-parity
 orbit and all source/revision/worker/backend/export-generation guards. Advanced ray
 photon/cache controls remain webapp-only; module resolution deferred. Restart clears
@@ -74,14 +57,13 @@ loaded model fonts.
 
 ## Repo state and cautions
 
-Separate modeler-vscode repository on main. Significant verified change committed
-locally; no push/publication. No unrelated sibling work staged/edited. Generated
-VSIX/dist/media JS/Codicon assets/test editor ignored. Engine and dependency pins
-unchanged in this task.
+Separate modeler-vscode repository on main. Verified change committed locally;
+no push/publication. No unrelated sibling work staged/edited. Generated VSIX/dist/
+media JS/Codicon assets/test editor ignored. Dependency pins unchanged.
 
 Sandbox requires escalation for localhost/browser/host integration. Unset
 ELECTRON_RUN_AS_NODE when launching downloaded VSCode under Xvfb. Host tests run
 sequentially as they share profile; explicitly restore source group focus before
 closing its editor. Do not equate browser adapter with installed VS Code GPU.
 
-VSIX SHA256: 15849fe3bf9f5c93095c5667298504bfabad081fc00f4980e8c1bbeb36b3aa69
+VSIX SHA256: 6b7792e71e40a9fb1b1cf2860bb2924a5465e3ad23b5ef3be80081e83d7827c4

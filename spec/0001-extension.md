@@ -144,7 +144,9 @@ number. A bundled engine = pinned npm tarball in vendor plus built-in bundles.
   new document binds. Focusing the preview or an unrelated editor MUST retain
   the bound title. The webview MUST NOT repeat the bound filename in its content.
 - **VSC-R016** (MUST) The webview MUST use a compact wrapping toolbar with the
-  backend selector and reset action; compile/restart/export/font actions
+  backend selector without a visible Renderer label (accessible name/title Renderer),
+  and an icon-only Codicon discard reset action (accessible name/title Reset view);
+  compile/restart/export/font actions
   are accessible through VSC-R018. Playback controls for positive-duration models
   MUST remain visible without opening any disclosure. Parameter inputs are
   accessed through VSC-R021 and Presets through VSC-R020. Ray-specific controls and progress MUST be accessed
@@ -221,7 +223,7 @@ number. A bundled engine = pinned npm tarball in vendor plus built-in bundles.
   user has not moved focus elsewhere.
 
 - **VSC-R023** (MUST) Preview parameter/actions toggles MUST use official Codicon
-  `settings` and `gear` glyphs. Playback MUST use Codicon `play` while paused and
+  `settings` and `gear` glyphs; Reset view MUST use Codicon `discard`. Playback MUST use Codicon `play` while paused and
   `debug-pause` while playing, with its accessible name/title `Play`/`Pause` and
   aria-pressed reflecting that state across all existing playback state transitions.
   Decorative glyphs MUST be aria-hidden; toggle labels/expanded state MUST remain.
@@ -380,6 +382,11 @@ Then the backend panel closes
 Given a themed preview
 When controls are at rest and then keyboard-focused
 Then buttons and comboboxes blend into their panels and the focus outline remains visible
+
+Given the compact toolbar
+When the preview is displayed
+Then the renderer dropdown has no visible Renderer label and Reset view shows a discard glyph
+And both controls retain their accessible names and tooltips
 ```
 
 ## Test Plan
@@ -422,6 +429,26 @@ engine workers and a 3D preview instead of Mantra's CLI/debugger/notebook featur
 None for this change. Module resolution remains deferred.
 
 ## Changelog
+
+- 2026-11-30 — Implemented and Verified VSC-R016/023 toolbar-label amendment
+  after independent toolbar_label_conformance_review (pass). Package/check passes
+  24unit tests and25/25requirements; native NVIDIA browser verifies official
+  discard glyph, no visible Renderer/Reset view text, accessible names/tooltips and
+  actual reset command. Isolated VSCode1.148/SwiftShader host passes. Inspected
+  updated full preview screenshot. No renderer/protocol/dependency changes.
+
+
+- 2026-11-30 — Approved VSC-R016/023 toolbar-label amendment under ADR-0009
+  after independent toolbar_label_spec_review and spec-authoring self-review.
+  Codicon discard exists in the pinned font; accessible names/tooltips retain
+  control meaning and existing reset/renderer actions are unchanged.
+
+
+- 2026-11-30 — Proposed owner-requested compact toolbar amendment to VSC-R016/023:
+  remove visible Renderer label while retaining accessible name/title; replace Reset
+  view text with official discard glyph (owner corrected initial discord spelling).
+  Keep reset protocol and themed/focus styles intact; browser glyph/name/reset checks.
+
 
 - 2026-11-30 — Implemented and Verified VSC-R024..025/amended016 after
   independent backend_panel_conformance_review (pass). Package/check passes24unit

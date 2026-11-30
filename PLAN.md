@@ -107,3 +107,11 @@ borderless at rest, retain hover/focus/disabled states and themed native options
 Browser tests first: computed styles/focus/options, backend panel keyboard/bounds/
 no-disposal/source-options persistence/renderer changes/exclusion/recovery. Run full
 extension package, native GPU browser, isolated host and independent conformance.
+
+
+## Compact renderer/reset labels — VSC-R016/023 amendment
+
+Remove visible Renderer wrapper label, retain select aria-label/title. Replace
+Reset view text with official bundled discard icon and accessible name/title.
+Browser tests first for real glyph/style/name/no-visible-text and reset command,
+then package, native GPU browser, isolated host, independent conformance review.

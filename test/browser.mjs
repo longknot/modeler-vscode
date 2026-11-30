@@ -195,11 +195,13 @@ await withCleanup(
       ),
     );
     assert.equal(await page.locator('#backend-settings-toggle').count(), 1);
+    assert.equal(await page.locator('#reset .codicon-discard').count(), 1);
     for (const selector of [
       '#parameters-toggle .codicon-settings',
       '#actions-toggle .codicon-gear',
       '#backend-settings-toggle .codicon-symbol-color',
       '#play-icon.codicon-play',
+      '#reset .codicon-discard',
     ]) {
       const glyph = await page.locator(selector).evaluate((node) => ({
         family: getComputedStyle(node).fontFamily,
@@ -208,6 +210,14 @@ await withCleanup(
       assert.ok(glyph.family.includes('codicon'));
       assert.ok(glyph.content !== 'none' && glyph.content !== '""');
     }
+    // [VSC-R016] Compact visible toolbar keeps accessible names and tooltips.
+    assert.equal(await page.getByText('Renderer', { exact: true }).count(), 0);
+    assert.equal(await page.getByRole('combobox', { name: 'Renderer', exact: true }).count(), 1);
+    assert.equal(await page.locator('#backend').getAttribute('title'), 'Renderer');
+    assert.equal(await page.getByText('Reset view', { exact: true }).count(), 0);
+    assert.equal(await page.getByRole('button', { name: 'Reset view', exact: true }).count(), 1);
+    assert.equal(await page.locator('#reset').getAttribute('title'), 'Reset view');
+    assert.equal(await page.locator('#reset .codicon-discard').getAttribute('aria-hidden'), 'true');
     assert.equal(await page.locator('#play').getAttribute('aria-label'), 'Play');
     // [VSC-R025] Controls blend into each containing panel without losing focus.
     for (const selector of [
@@ -293,6 +303,7 @@ await withCleanup(
     await page.keyboard.press('Space');
     assert.equal(await page.locator('#actions-menu').evaluate((node) => node.open), true);
     await page.locator('#reset').click();
+    await page.waitForFunction(() => window.__commands.some((command) => command.type === 'reset'));
     assert.equal(await page.locator('#actions-menu').evaluate((node) => node.open), false);
     assert.equal(await page.locator('#presets-toggle').isDisabled(), true);
     const revisionBeforeCompile = await page.evaluate(() => window.__revision);

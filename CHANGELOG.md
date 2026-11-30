@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Refresh bundled engine to accept explicit backslash rule continuations used by
+  the rollercoaster samples, including chained camera tracks.
+
 - Keep preview tab title in sync when switching model documents.
 - Compact preview toolbar; show playback/parameters directly and collapse ray settings.
 

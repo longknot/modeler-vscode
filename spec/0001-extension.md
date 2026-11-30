@@ -154,6 +154,16 @@ number. A bundled engine = pinned npm tarball in vendor plus built-in bundles.
   The layout MUST avoid horizontal overflow at320CSS pixels. Existing action IDs,
   authorization and renderer/sample/depth behavior MUST remain intact.
 
+- **VSC-R017** (MUST) The bundled engine MUST support approved SPEC-0350
+  explicit backslash command/repeat continuations in both language analysis and
+  the preview worker. Chained calls and marked repeat targets MUST retain their
+  predecessor's exit frame, including FRAME camera tracks sampled through seek.
+  Invalid dangling markers MUST retain coded diagnostics. Engine refresh MUST
+  use scripts/sync-engine.mjs after the sibling full check, update tarball/lockfile
+  integrity together and retain standalone build/VSIX behavior. Verification MUST
+  include an isolated continuation fixture and actual rollercoaster-pov.mdg compile
+  and seek evidence; samples and engine source MUST NOT be rewritten to avoid syntax.
+
 ## Grammar and Interface
 
 No DSL changes. Extension id longknot.modeler-vscode, language id modeler-mdg.
@@ -232,6 +242,12 @@ When the preview loads
 Then ray settings are collapsed while backend, playback and parameter/preset controls remain usable
 When ray settings are expanded or collapsed
 Then the existing renderer remains active and the controls retain their values
+
+Given a model chaining named pieces with explicit backslashes
+When language analysis and preview compilation run against the bundled engine
+Then there is no unexpected-backslash diagnostic and subsequent pieces use prior exits
+When a camera track using those pieces seeks forward
+Then its sampled view changes reproducibly
 ```
 
 ## Test Plan
@@ -254,6 +270,7 @@ Then the existing renderer remains active and the controls retain their values
 | VSC-R014 | test/runtime.test.ts (capability forwarding/retention/reset) + test/browser.mjs (MATERIAL compile/restart/PNG/backend switching) |
 | VSC-R015 | test/extension-host.ts (native tab switching/close/focus) + test/browser.mjs (no duplicate filename) |
 | VSC-R016 | test/browser.mjs (default collapse, keyboard disclosure, primary controls, narrow layout and state preservation) |
+| VSC-R017 | test/analysis.test.ts + test/runtime.test.ts + test/browser.mjs + actual rollercoaster compile/seek smoke log |
 
 ## Parity Notes
 
@@ -265,6 +282,26 @@ engine workers and a 3D preview instead of Mantra's CLI/debugger/notebook featur
 None for this change. Module resolution remains deferred.
 
 ## Changelog
+
+- 2026-11-30 — Implemented and Verified VSC-R017. Sync-engine full core check
+  passes869tests/16optional skips before packaging; refreshed tarball SHA512 matches
+  lockfile and installed continuation API. Extension check/package passes20tests,
+  17/17requirements and VSIX inspection. Native NVIDIA browser and isolated
+  VSCode1.148/SwiftShader host pass. Actual rollercoaster POV analyzes/compiles to
+  39168triangles over32seconds and seek0→8→0 reproduces view exactly. Independent
+  conformance review found no implementation/test blockers; all evidence complete.
+
+
+- 2026-11-30 — Approved VSC-R017 under ADR-0009 after independent
+  continuation_spec_review and spec-authoring self-review. Isolated tests cover
+  chained extents, camera seek/reseek equality and dangling-marker LANG-E009.
+
+
+- 2026-11-30 — Proposed VSC-R017 after rollercoaster source exposed the older
+  vendored lexer rejecting approved backslash continuations. Plan tagged tests
+  first, approved sync-engine refresh, lockfile/cache integrity verification,
+  extension/package/browser/host checks and actual POV compile/seek smoke.
+
 
 - 2026-11-30 — Implemented and Verified VSC-R015..016 after independent
   conformance review (pass). Package/check passes18unit tests and16/16 requirement

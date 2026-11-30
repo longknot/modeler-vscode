@@ -1,0 +1,8 @@
+// Isolated explicit continuation and camera-track regression (SPEC-0350).
+startshape COURSE
+camerarule RIDE
+duration 2
+fps 1
+rule COURSE { STEP {} \ 2*{} \ STEP }
+rule STEP { FRAME { z 1 } BALL { s .1 } z 0 }
+rule RIDE : COURSE { FRAME { y .3 } }

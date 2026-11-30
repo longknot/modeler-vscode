@@ -97,6 +97,10 @@ const server = createServer(async (req, res) => {
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 let session;
 const source = 'startshape MAIN\nrule MAIN { R .9 G .7 B .2 BALL }';
+const continuation = await readFile(
+  new URL('./fixtures/continuation.mdg', import.meta.url),
+  'utf8',
+);
 await withCleanup(
   async () => {
     session = await launchTestBrowser();
@@ -196,6 +200,20 @@ await withCleanup(
     const orbit = await page.evaluate(() => window.__commands.findLast((c) => c.type === 'orbit'));
     assert.ok(Math.abs(orbit.dx - 40 / box.width) < 0.001);
     assert.ok(Math.abs(orbit.dy + 20 / box.height) < 0.001);
+    // [VSC-R017] The shipped browser worker accepts continuation syntax and camera seek.
+    await compile(continuation);
+    assert.equal(await page.locator('#play').isVisible(), true);
+    await page.locator('#time').fill('1');
+    await page.locator('#time').dispatchEvent('input');
+    await page.waitForFunction(() =>
+      document.querySelector('#clock').textContent.startsWith('1.00'),
+    );
+    await page.locator('#time').fill('0');
+    await page.locator('#time').dispatchEvent('input');
+    await page.waitForFunction(() =>
+      document.querySelector('#clock').textContent.startsWith('0.00'),
+    );
+    await compile(source);
     await page.evaluate(() => {
       window.__failRenderer = true;
       window.__compile();
@@ -502,7 +520,7 @@ await withCleanup(
     assert.equal(writes, 0);
     await context.close();
     console.log(
-      'PASS [VSC-R003] [VSC-R004] [VSC-R005] [VSC-R006] [VSC-R007] [VSC-R008] [VSC-R010] [VSC-R011] [VSC-R012] [VSC-R013] [VSC-R014] [VSC-R015] [VSC-R016] GPU preview/exports/controls/fonts/timeout/recovery; no writes',
+      'PASS [VSC-R003] [VSC-R004] [VSC-R005] [VSC-R006] [VSC-R007] [VSC-R008] [VSC-R010] [VSC-R011] [VSC-R012] [VSC-R013] [VSC-R014] [VSC-R015] [VSC-R016] [VSC-R017] GPU preview/exports/controls/fonts/timeout/recovery; no writes',
     );
   },
   async () => {

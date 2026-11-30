@@ -30,6 +30,8 @@ trust; language editing remains available in restricted mode.
 - Current-buffer parse/lower diagnostics with modeler error codes in Problems.
 - Local declaration outline and Go to Definition, keyword/declaration completion
   and keyword hover. No separate language-server installation.
+- Explicit backslash continuations chain named pieces and repeats using the
+  preceding piece’s exit frame, including camera tracks (rollercoaster scenes).
 - Existing `linerule`, `LINETO(PROFILE)`, `VERTEX`, `CLOSE` and `CAP` syntax works.
 
 ## Preview

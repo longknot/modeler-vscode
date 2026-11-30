@@ -172,3 +172,37 @@ test('[VSC-R014] forwards material capabilities, retains them for params/fonts a
     runtime.dispose();
   }
 });
+
+test('[VSC-R017] bundled worker chains piece exits and seeks continuation camera tracks deterministically', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const source = await readFile(new URL('./fixtures/continuation.mdg', import.meta.url), 'utf8');
+  const { runtime, events } = setup();
+  try {
+    await runtime.handle({ type: 'compile', revision: 1, source });
+    const result = events.find((e) => e.type === 'compiled');
+    assert.ok(result?.type === 'compiled' && result.ok, JSON.stringify(result));
+    assert.equal(result.state?.duration, 2);
+    const geometry = events.find((e) => e.type === 'geometry');
+    assert.ok(geometry?.type === 'geometry');
+    let minZ = Number.POSITIVE_INFINITY;
+    let maxZ = Number.NEGATIVE_INFINITY;
+    for (let i = 2; i < geometry.buffers.positions.length; i += 4) {
+      minZ = Math.min(minZ, geometry.buffers.positions[i] ?? 0);
+      maxZ = Math.max(maxZ, geometry.buffers.positions[i] ?? 0);
+    }
+    assert.ok(maxZ - minZ > 1.9 && maxZ - minZ < 2.3, `chained extent ${minZ}..${maxZ}`);
+    const view = () => {
+      const frame = events.filter((e) => e.type === 'frame').at(-1);
+      assert.ok(frame?.type === 'frame');
+      return [...frame.frame.viewProjection];
+    };
+    await runtime.handle({ type: 'seek', revision: 1, time: 0 });
+    const start = view();
+    await runtime.handle({ type: 'seek', revision: 1, time: 2 });
+    assert.notDeepEqual(view(), start);
+    await runtime.handle({ type: 'seek', revision: 1, time: 0 });
+    assert.deepEqual(view(), start);
+  } finally {
+    runtime.dispose();
+  }
+});

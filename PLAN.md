@@ -44,3 +44,13 @@ and use native collapsed details for existing ray controls. Keep the details nod
 through renderer/source changes. Test native tab switching/focus/error/close and
 browser default/keyboard/state/320px overflow; run package, GPU browser, isolated
 VS Code host and independent conformance review.
+
+
+## Bundled continuation syntax — VSC-R017
+
+Reproduce old-lexer rejection with isolated analysis/runtime fixture tests first.
+Use sync-engine (full core checks/build before pack) to refresh the pinned tarball,
+reinstall from that archive and verify lockfile/installed archive integrity. Run
+extension check/package, actual GPU worker regression with continuation/seek, actual
+rollercoaster-pov compile/seek, isolated VSIX host, independent conformance review.
+Do not edit engine or webapp sources to bypass the syntax.

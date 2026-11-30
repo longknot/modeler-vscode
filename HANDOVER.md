@@ -2,70 +2,76 @@
 
 ## Objective and completed work
 
-Owner requested preview tab filename tracking, less duplicated UI, and ray-tracing
-controls in a collapsed panel with primary controls remaining visible.
+Owner reported LANG-E014 Unexpected character backslash compiling rollercoaster-pov.
+Root cause: extension vendored engine snapshot was from2026-11-29, predating Verified
+SPEC-0350 explicit rule continuations. The sample syntax was correct.
 
-- Native preview tab now updates to Modeler · <basename> before compile validation
-  whenever a document binds, including switches and failed/oversized compiles.
-  Closing the bound document resets it to Modeler Preview. Focus retains the title.
-- Removed duplicate filename from webview and consolidated actions/backend selector
-  in a compact wrapping toolbar. Reduced padding/gaps. Playback and parameter/preset
-  controls appear directly above the scene when applicable, without disclosures.
-- Existing ray sample/depth controls and progress live in native keyboard-operable
-  Ray tracing settings details, initially collapsed and hidden for raster. The node
-  persists through source/backend changes, preserving open state and selected values.
-  Disclosure toggles do not recreate or dispose the renderer.
-- Added VSC-R015..016 with independent compact_spec_review approval under ADR-0009.
-  Independent compact_conformance_review found no implementation blockers.
+- Refreshed engine only through scripts/sync-engine.mjs, which ran the full engine
+  checks/build before packing. No engine or webapp sample source changes.
+- Reinstalled refreshed local tarball offline with a fresh /tmp npm cache after
+  discarding only old generated node_modules/modeler-v2 and its old lock entry.
+  npm regenerated the entry: lockfile diff is only the archive's SHA512 integrity.
+  Verified SHA512 against actual tarball and installed AST continuation field.
+- Added approved VSC-R017, isolated continuation fixture and regression tests for
+  analysis, LANG-E009 dangling-marker diagnostics, chained command/marked repeat
+  target geometry extents, camera seek/reseek determinism and actual browser worker.
+- README/changelog/plan/spec/traceability updated. Engine source and sample stay
+  authoritative; backslashes must not be stripped or interpreted as text processing.
 
-## Verification evidence
+## Evidence
 
-- Browser regression first reproduced duplicate filename in prior implementation.
-- npm run package passes18/18unit tests, strict typecheck/lint,16/16 requirement
-  traceability, build and VSIX inspection20entries. /tmp/modeler-vscode-compact-package.log.
-- Native Chrome158.0.8127.88 NVIDIA/Pascal fallback=false browser verifies no duplicate
-  filename, visible primary controls,320CSS-pixel overflow checks, initial ray collapse,
-  keyboard activation, state/value retention and no renderer disposal on disclosure
-  toggles, plus existing GPU/material/PNG/font/worker/error/race regression suite.
-  /tmp/modeler-vscode-compact-browser.log. Inspected full preview screenshot
-  /tmp/modeler-vscode-compact-collapsed.png.
-- Actual isolated VSCode1.148 host verifies native tab labels through saved/untitled
-  switches, focus, compile errors and document close, plus existing activation/
-  diagnostics/symbol/navigation/preview checks. /tmp/modeler-vscode-compact-packaged.log.
-  Host uses Xvfb/Electron SwiftShader, distinct from native NVIDIA browser evidence.
-- Engine source/tarball/lockfile unchanged. Last engine full check remains869tests
-  passed/16optional skips, all spec/trace/build checks; no engine work in this change.
-  /tmp/modeler-vscode-engine-check-1130.log. Sibling modifications retained.
+- Independent continuation_spec_review approved amendment under ADR-0009. Independent
+  continuation_conformance_review found no code/spec/test blockers; final
+  verification evidence is complete. Tests first reproduced exact old-lexer LANG-E014 in analysis and worker.
+  /tmp/modeler-vscode-continuation-red.log.
+- Full engine check:869tests pass/16optional skips,222passing files, specs/trace/build
+  pass. /tmp/modeler-vscode-continuation-sync.log. Script completed and refreshed
+  vendor/modeler-v2-0.1.0.tgz; vendor/ENGINE.md records snapshot SHA256.
+- Extension npm run package:20/20unit tests, strict typecheck/lint,17/17requirements
+  without orphan tags, build and standalone VSIX inspection20entries pass.
+  /tmp/modeler-vscode-continuation-package.log.
+- Actual webapp/public/samples/rollercoaster-pov.mdg analyzed and compiled by the
+  extension Runtime against installed refreshed package:39168triangles,duration32s,
+  finite geometry, seek0→8→0 changes then exactly reproduces view matrix, no errors.
+  /tmp/modeler-vscode-coaster-smoke.log; verification script in /tmp, no sample edits.
+- Native Chrome158.0.8127.88 NVIDIA/Pascal fallback=false browser passes bundled
+  continuation compile/timeline seek plus all existing rendering/material/PNG/font/
+  compact layout/error/race/recovery regressions; no page errors or network writes.
+  /tmp/modeler-vscode-continuation-browser.log.
+- Actual isolated VSCode1.148 host passes activation/language services/preview/tab
+  tracking with no sibling engine or node_modules runtime dependency, Xvfb/SwiftShader.
+  /tmp/modeler-vscode-continuation-packaged.log. This is software GPU host evidence;
+  NVIDIA evidence is from the native browser, not VS Code.
 
-## Decisions and next task
+## Next task and decisions
 
-Install rebuilt modeler-vscode-0.1.0.vsix and reload VS Code. Ray tracing settings
-contains the existing ray controls; this change adds no algorithms or tuning modes.
-Primary controls remain directly available. Disclosure state lasts for this webview
-session; it is not persisted across preview recreation. No new open questions.
+Install rebuilt modeler-vscode-0.1.0.vsix and reload VS Code; rollercoaster POV should
+compile and Play/scrub. Extension builds remain standalone and never read sibling
+sources at runtime. Packaged version remains0.1.0, snapshot identified by hashes.
+No open syntax question; keep regression fixture so a future snapshot cannot silently
+lose continuation support. Reuse public engine semantics instead of stripping syntax.
 
-Prior material capability fix remains: actual backend descriptor travels with each
-source compile and is exposed by worker bridge; params/font recompiles retain it,
-source recompiles clear/replace it. Keep explicit MATERIAL regression and unsupported
-raster rejection. Earlier orbit normalization/vertical parity and all export-generation
-and revision guards remain intact. Advanced photon/cache controls are webapp-only;
-module resolution remains deferred. Fonts need reselection after worker restart.
+Prior features remain: current-file native tab titles without duplicate content filename,
+compact toolbar/direct playback+metadata, default-collapsed ray settings, ray material
+capability propagation, authored-light preservation and studio conversion, webapp-parity
+mouse orbit and worker/backend/revision/export generation guards. Advanced photon/cache
+controls remain webapp-only; module resolution deferred; fonts reselect after restart.
 
-## State and cautions
+## Repo state and cautions
 
-Separate local repository on main. Significant verified changes committed locally;
-no push/publication. Generated VSIX, dist/media bundles and test editor are ignored.
-Do not confuse native NVIDIA browser evidence with Electron software GPU host tests.
+Separate modeler-vscode repository on main. Significant verified changes committed
+locally after all verification; no push/publication. No unrelated sibling work staged.
+Generated dist/media JS/VSIX/test editor are ignored. Archive and lockfile committed
+together; ordinary npm builds do not resync engine. For same-version local archives,
+verify installed contents as well as root lock integrity to avoid stale npm caches.
 
-Sandbox requires escalation for localhost/browser/host integration. Unset
-ELECTRON_RUN_AS_NODE when launching downloaded test editor under Xvfb. Run host tests
-sequentially because they share a profile. Native tab state propagates asynchronously:
-host assertions wait for both binding and displayed title, including the close reset.
-A focus-dependent close check initially closed the preview instead of its source.
-The test now explicitly restores source-group focus and verifies the active text
-tab before closing, then requires the preview remain open with cleared binding and
-reset native title. All original assertions remain. Existing positive language-analysis readiness wait remains in place.
+Integration checks use escalation for sandbox localhost/process/tsx IPC restrictions.
+Unset ELECTRON_RUN_AS_NODE when launching downloaded VSCode1.148 under Xvfb. Host uses
+SwiftShader; native browser must report NVIDIA/Pascal fallback=false separately. Run
+host checks sequentially as they share profile. Host test explicitly restores source
+group focus before closing its document and waits for actual native title state.
 
-VSIX SHA-256: 60b6fe943b80ee67fe2f370f0b340d56ed086d686667286eb680dc2a7ec3519d
+Engine archive SHA256: 2ec8afb16f21e85b6c41d84d5a3452463c7a430368c5669c83e3b3c4f7931a73
+VSIX SHA256: 7ca45230c5f0ebae773e89f3c6f5eb88c12ed946043c774ff33b6b487465f138
 
-SPEC-VSC-0001 is Verified; all required checks completed.
+SPEC-VSC-0001 is Verified. All required checks completed.

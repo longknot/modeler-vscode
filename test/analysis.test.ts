@@ -33,3 +33,13 @@ test('[VSC-R002] terminates timed-out and superseded Node analysis workers', asy
   assert.equal(result?.issues[0]?.code, 'VSC-E002');
   service.dispose();
 });
+
+test('[VSC-R017] bundled analysis accepts continuation calls/repeats and diagnoses dangling markers', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const source = await readFile(new URL('./fixtures/continuation.mdg', import.meta.url), 'utf8');
+  const result = analyze(source);
+  assert.deepEqual(result.issues, []);
+  assert.ok(result.symbols.some((s) => s.name === 'COURSE'));
+  const bad = analyze('startshape MAIN\nrule MAIN { BALL \\ }');
+  assert.equal(bad.issues[0]?.code, 'LANG-E009');
+});

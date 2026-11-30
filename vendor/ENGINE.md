@@ -1,8 +1,7 @@
 # Bundled engine
 
-modeler-v2@0.1.0, built from the approved local working tree on2026-11-29.
-SHA-256: 64c7fc567bc062775cb0a9d67924836e8dfe4bf69632c8cc085110860b15b02a
+modeler-v2@0.1.0, explicitly refreshed from the approved local source build.
+SHA-256: 2ec8afb16f21e85b6c41d84d5a3452463c7a430368c5669c83e3b3c4f7931a73
 
-Source HEAD aa3cefd plus uncommitted verified features (including SPEC0300/0310).
-The tarball/lockfile hash, not HEAD alone, identifies the bundled distribution.
-Refresh explicitly with npm run sync-engine; builds do not use sibling sources.
+Run npm install after refreshing to update the lockfile integrity. Commit both
+tarball and lockfile. Runtime and VSIX builds do not use the source checkout.

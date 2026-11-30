@@ -146,8 +146,8 @@ number. A bundled engine = pinned npm tarball in vendor plus built-in bundles.
 - **VSC-R016** (MUST) The webview MUST use a compact wrapping toolbar with the
   backend selector and reset action; compile/restart/export/font actions
   are accessible through VSC-R018. Playback controls for positive-duration models
-  and parameter inputs for models with metadata MUST be visible without opening
-  any disclosure. Presets are accessed through VSC-R020. Ray-specific
+  MUST remain visible without opening any disclosure. Parameter inputs are
+  accessed through VSC-R021 and Presets through VSC-R020. Ray-specific
   sample/depth controls and progress MUST live in a keyboard-operable `Ray tracing
   settings` disclosure, initially collapsed and hidden for raster backends.
   Its open/closed state MUST persist through source recompiles and backend switches
@@ -191,6 +191,35 @@ number. A bundled engine = pinned npm tarball in vendor plus built-in bundles.
   close both menu levels and focus the cog. Source compile or document switch
   MUST refresh names and reset overrides. Preset labels MUST be treated as text;
   long names/many entries MUST not overflow the320CSS-pixel viewport.
+
+- **VSC-R021** (MUST) A settings/sliders-style `Parameters` icon button MUST
+  appear immediately left of the cog. Parameters MUST start hidden and open/close
+  through that button as a vertically stacked, scrollable overlay anchored inside
+  the right edge of the scene viewport, without resizing the canvas or moving
+  playback. The button MUST expose aria-controls/aria-expanded and be disabled
+  when no parameter metadata exists (it remains usable to inspect disabled controls
+  while a model is stale/busy/failed). A close button and
+  Escape (after any open cog menu is dismissed) MUST close the panel and return
+  focus to its toggle. Opening MUST focus the first enabled parameter control, or its Close button
+  when all controls are disabled. The panel MUST
+  remain open through parameter/preset recompiles, but close on source compile or
+  document closure. Controls MUST disable while stale/busy/failed. Overlay interaction
+  MUST NOT orbit the camera. It MUST fit the320CSS-pixel viewport; long names and
+  many controls MUST wrap/scroll within the scene.
+- **VSC-R022** (MUST) Each int/float parameter MUST offer an associated range
+  slider plus its exact number field, reflecting the same value after compile,
+  presets and edits. Explicit bounds MUST be honored. For missing bounds, let
+  d=max(1,abs(current)); use min=min(0,current-d) and max=max(1,current+d), clamped
+  to finite +/-Number.MAX_VALUE, replacing only absent bounds. Integer slider
+  bounds MUST round inward (ceil min/floor max) and step1; float sliders MUST use
+  step any. Equal-bound sliders MUST be disabled. Slider input MUST update the
+  number field without compiling; change (release/keyboard commit) MUST send one
+  existing temporary params request. Number-field edits MUST update the slider
+  and use the same request path. Boolean/enum controls MUST remain checkbox/select.
+  All controls MUST be individually labelled; source and existing revision/parameter
+  validation behavior MUST remain unchanged. Keyboard slider commits MUST restore
+  focus to the same logical control after a successful metadata rebuild when the
+  user has not moved focus elsewhere.
 
 ## Grammar and Interface
 
@@ -292,6 +321,14 @@ When the cog Presets submenu is opened and a preset is selected
 Then its values apply through temporary parameter overrides and both menus close
 When a model without presets or an unsuccessful current preview is shown
 Then the Presets entry is disabled
+
+Given a model with numeric, boolean and enum parameters
+When Parameters is toggled
+Then the stacked panel overlays the right of the unchanged canvas and focuses its first input
+When a numeric slider is dragged then released
+Then its number updates during the drag and one temporary parameter update applies on release
+When a preset is selected
+Then the open panel stays open and both numeric controls show the preset values
 ```
 
 ## Test Plan
@@ -318,6 +355,8 @@ Then the Presets entry is disabled
 | VSC-R018 | test/browser.mjs (menu keyboard/pointer/outside/Escape/actions/disabled exports/narrow viewport) |
 | VSC-R019 | test/browser.mjs (playback placement/static hide/play/pause/seek/narrow viewport) |
 | VSC-R020 | test/browser.mjs (preset submenu keyboard/disable/selection/refresh/override merge/narrow bounds) |
+| VSC-R021 | test/browser.mjs (default/toggle/focus/close/persistence/canvas bounds/narrow overlay/no-orbit) |
+| VSC-R022 | test/parameter-ranges.test.ts + test/browser.mjs (bounds/types/sync/commit/preset/source preservation) |
 
 ## Parity Notes
 
@@ -329,6 +368,33 @@ engine workers and a 3D preview instead of Mantra's CLI/debugger/notebook featur
 None for this change. Module resolution remains deferred.
 
 ## Changelog
+
+- 2026-11-30 — Implemented and Verified VSC-R021..022/amended016 after
+  independent parameter_panel_conformance_review (pass). Package/check passes22unit
+  tests and22/22requirements. Native NVIDIA browser verifies overlay bounds/default/
+  toggles/scroll/no orbit, slider preview/single commit/precise fields, repeated
+  keyboard focus, background-focus guard, stale-control Close fallback, preset
+  synchronization and existing regressions. Isolated VSCode1.148/SwiftShader host
+  passes. Inspected320px overlay screenshot. No engine/API/protocol changes.
+
+
+- 2026-11-30 — Clarified and approved VSC-R021 focus fallback under ADR-0009
+  after conformance review: stale/busy/failed metadata is inspectable but controls
+  are disabled, so opening focuses Close when no enabled parameter control exists.
+  This preserves keyboard navigation without enabling edits on invalid state.
+
+
+- 2026-11-30 — Approved VSC-R021..022/amended016 under ADR-0009 after
+  independent parameter_panel_spec_review. Resolved focus conflict by retaining
+  the toggle when metadata exists while disabling edits; first-control focus
+  includes enums and keyboard slider commits restore logical focus after rebuild.
+
+
+- 2026-11-30 — Proposed owner-requested parameter overlay and associated numeric
+  sliders (VSC-R021..022), superseding always-visible parameter fields in VSC-R016.
+  Keep precise numeric, bool and enum editing; use finite deterministic fallback
+  ranges when unbounded. Commit expensive changes on release, not every drag pixel.
+
 
 - 2026-11-30 — Implemented and Verified VSC-R020 and VSC-R016/018 amendments
   after independent presets_conformance_review (pass). Package/check passes20unit

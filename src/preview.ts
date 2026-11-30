@@ -10,6 +10,7 @@ import {
 import { previewFrame } from './lighting.js';
 import type { HostMessage, ModelState, RuntimeCommand, RuntimeEvent } from './messages.js';
 import { installOrbit } from './orbit.js';
+import { parameterRange } from './parameter-ranges.js';
 declare function acquireVsCodeApi(): { postMessage(message: unknown): void };
 const bridge = acquireVsCodeApi();
 const workerSource = (document.currentScript as HTMLScriptElement).dataset.worker;
@@ -36,6 +37,7 @@ let workerGeneration = 0;
 let geometry: GeometryBuffers | null = null;
 let frame: RenderFrame | null = null;
 let values: Record<string, ParamValue> = {};
+let pendingParameterFocus: string | null = null;
 let rendererFailure = '';
 let acceptedGeometry = false;
 let acceptedFrame = false;
@@ -62,7 +64,10 @@ function enable(value: boolean) {
   for (const input of el('fields').querySelectorAll<HTMLInputElement | HTMLSelectElement>(
     'input,select',
   ))
-    input.disabled = !value;
+    input.disabled =
+      !value ||
+      (input instanceof HTMLInputElement && input.type === 'range' && input.min === input.max);
+  el<HTMLButtonElement>('parameters-toggle').disabled = el('fields').childElementCount === 0;
   el<HTMLButtonElement>('presets-toggle').disabled =
     !value || el('presets').childElementCount === 0;
   for (const button of el('presets').querySelectorAll('button')) button.disabled = !value;
@@ -157,11 +162,13 @@ function base64(bytes: Uint8Array) {
   return btoa(binary);
 }
 function fields(state: ModelState) {
-  el('parameters').hidden = state.params.length === 0;
+  if (state.params.length === 0) closeParameters();
   const container = el('fields');
   container.replaceChildren();
   values = {};
   for (const parameter of state.params) {
+    const group = document.createElement('div');
+    group.className = 'parameter-control';
     const label = document.createElement('label');
     const caption = document.createElement('span');
     caption.textContent = parameter.name;
@@ -192,7 +199,10 @@ function fields(state: ModelState) {
       input = field;
     }
     input.setAttribute('aria-label', parameter.name);
-    input.addEventListener('change', () => {
+    input.dataset.parameterControl = `field:${parameter.name}`;
+    const commit = (control: HTMLElement) => {
+      pendingParameterFocus =
+        document.activeElement === control ? (control.dataset.parameterControl ?? null) : null;
       values[parameter.name] =
         input instanceof HTMLInputElement && input.type === 'checkbox'
           ? input.checked
@@ -201,10 +211,49 @@ function fields(state: ModelState) {
             : Number(input.value);
       enable(false);
       post({ type: 'params', revision, params: values });
-    });
+    };
     label.append(input);
-    container.append(label);
+    group.append(label);
+    if (parameter.type === 'int' || parameter.type === 'float') {
+      const range = parameterRange(parameter.type, Number(current), parameter.min, parameter.max);
+      const slider = document.createElement('input');
+      slider.type = 'range';
+      slider.min = String(range.min);
+      slider.max = String(range.max);
+      slider.step = range.step;
+      slider.value = String(current);
+      slider.disabled = range.min === range.max;
+      slider.dataset.parameterControl = `slider:${parameter.name}`;
+      slider.setAttribute('aria-label', `${parameter.name} slider`);
+      slider.addEventListener('input', () => {
+        input.value = slider.value;
+      });
+      slider.addEventListener('change', () => {
+        input.value = slider.value;
+        commit(slider);
+      });
+      input.addEventListener('input', () => {
+        if (input.value !== '' && Number.isFinite(Number(input.value))) slider.value = input.value;
+      });
+      group.append(slider);
+    }
+    input.addEventListener('change', () => commit(input));
+    container.append(group);
   }
+  if (
+    pendingParameterFocus &&
+    !el('parameters').hidden &&
+    document.hasFocus() &&
+    document.activeElement === document.body
+  ) {
+    const control = [
+      ...container.querySelectorAll<HTMLInputElement | HTMLSelectElement>(
+        '[data-parameter-control]',
+      ),
+    ].find((element) => element.dataset.parameterControl === pendingParameterFocus);
+    control?.focus({ preventScroll: true });
+  }
+  pendingParameterFocus = null;
   const presets = el('presets');
   closePresets();
   presets.replaceChildren();
@@ -405,6 +454,8 @@ window.addEventListener('message', (event: MessageEvent<HostMessage>) => {
   const message = event.data;
   if (!message || typeof message !== 'object') return;
   if (message.type === 'source') {
+    closeParameters();
+    pendingParameterFocus = null;
     revision = message.revision;
     source = message.source;
     timeoutMs = Math.max(1000, Math.min(60000, message.timeoutMs));
@@ -433,6 +484,9 @@ window.addEventListener('message', (event: MessageEvent<HostMessage>) => {
       ? 'Document closed. Open a Modeler document to preview.'
       : 'Source changed · compile to update';
     if (message.closed) {
+      closeParameters();
+      el('fields').replaceChildren();
+      el<HTMLButtonElement>('parameters-toggle').disabled = true;
       source = '';
     }
   } else if (message.type === 'params') {
@@ -477,6 +531,25 @@ window.addEventListener('message', (event: MessageEvent<HostMessage>) => {
     }
   }
 });
+function closeParameters(focusTrigger = false) {
+  el('parameters').hidden = true;
+  el('parameters-toggle').setAttribute('aria-expanded', 'false');
+  if (focusTrigger) el('parameters-toggle').focus();
+}
+el('parameters-toggle').addEventListener('click', () => {
+  if (!el('parameters').hidden) {
+    closeParameters(true);
+    return;
+  }
+  closeActions();
+  el('parameters').hidden = false;
+  el('parameters-toggle').setAttribute('aria-expanded', 'true');
+  (
+    el('fields').querySelector<HTMLElement>('input:enabled,select:enabled') ??
+    el('parameters-close')
+  ).focus({ preventScroll: true });
+});
+el('parameters-close').addEventListener('click', () => closeParameters(true));
 function closePresets(focusTrigger = false) {
   el('presets').hidden = true;
   el('presets-toggle').setAttribute('aria-expanded', 'false');
@@ -510,6 +583,9 @@ document.addEventListener('keydown', (event) => {
     event.preventDefault();
     if (!el('presets').hidden) closePresets(true);
     else closeActions(true);
+  } else if (event.key === 'Escape' && !el('parameters').hidden) {
+    event.preventDefault();
+    closeParameters(true);
   }
 });
 el('restart').addEventListener('click', () => {

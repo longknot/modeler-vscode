@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add a default-hidden parameter overlay, opened by the sliders icon beside the cog.
+- Pair numeric parameters with sliders and precise number fields; apply slider edits on release.
+
 - Move Compile and Restart into the cog menu; add a nested Presets list, disabled
   when the current model has no available presets.
 

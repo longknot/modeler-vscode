@@ -194,6 +194,8 @@ await withCleanup(
     assert.equal(await page.locator('#actions-menu').evaluate((node) => node.open), false);
     assert.equal(await page.locator('#stl').isHidden(), true);
     assert.equal(await page.locator('#animation').isHidden(), true);
+    assert.equal(await page.locator('#parameters').isHidden(), true);
+    assert.equal(await page.locator('#parameters-toggle').isDisabled(), true);
     await page.locator('#actions-toggle').focus();
     await page.keyboard.press('Enter');
     for (const id of ['compile', 'restart', 'stl', 'png', 'font']) {
@@ -333,8 +335,138 @@ await withCleanup(
     );
     assert.equal(await page.locator('#stl').isDisabled(), true);
     const presetSource =
-      'param float radius = 1 [.1, 2]\nparam float tint = .2 [0, 1]\npreset SMALL { radius = .5 }\npreset VERY_LONG_PRESET_NAME_TO_CHECK_NARROW_SUBMENU_WRAPPING { radius = 1.8 }\nduration 2\nstartshape MAIN\nrule MAIN { R 1 G $tint BALL { s $radius } }';
+      'param float radius = 1 [.1, 2]\nparam float tint = .2 [0, 1]\nparam int count = 2 [1, 8]\nparam bool enabled = true\nparam enum style = matte { matte, glossy }\nparam float offset = 0\npreset SMALL { radius = .5 }\npreset VERY_LONG_PRESET_NAME_TO_CHECK_NARROW_SUBMENU_WRAPPING { radius = 1.8 }\nduration 2\nstartshape MAIN\nrule MAIN { R 1 G $tint BALL { s $radius } }';
     await compile(presetSource);
+    await page.bringToFront();
+    // [VSC-R021] Hidden by default; toggle immediately left of cog, stable canvas.
+    assert.equal(await page.locator('#parameters').isHidden(), true);
+    const toggleBox = await page.locator('#parameters-toggle').boundingBox();
+    const cogBox = await page.locator('#actions-toggle').boundingBox();
+    assert.ok(toggleBox.x + toggleBox.width <= cogBox.x);
+    const sceneBeforePanel = await page.locator('#scene').boundingBox();
+    await page.locator('#parameters-toggle').focus();
+    await page.keyboard.press('Enter');
+    assert.equal(await page.locator('#parameters').isVisible(), true);
+    assert.equal(
+      await page
+        .locator('input[aria-label="radius"]')
+        .evaluate((node) => node === document.activeElement),
+      true,
+    );
+    assert.deepEqual(await page.locator('#scene').boundingBox(), sceneBeforePanel);
+    const panelBox = await page.locator('#parameters').boundingBox();
+    assert.ok(
+      panelBox.x >= sceneBeforePanel.x &&
+        panelBox.x + panelBox.width <= sceneBeforePanel.x + sceneBeforePanel.width,
+    );
+    assert.ok(
+      panelBox.y >= sceneBeforePanel.y &&
+        panelBox.y + panelBox.height <= sceneBeforePanel.y + sceneBeforePanel.height,
+    );
+    // [VSC-R022] Sliders and exact fields share metadata and commit once on change.
+    const radiusSlider = page.getByRole('slider', { name: 'radius slider', exact: true });
+    assert.equal(await radiusSlider.getAttribute('min'), '0.1');
+    assert.equal(await radiusSlider.getAttribute('max'), '2');
+    assert.equal(await radiusSlider.getAttribute('step'), 'any');
+    assert.equal(
+      await page.getByRole('slider', { name: 'count slider', exact: true }).getAttribute('step'),
+      '1',
+    );
+    assert.equal(
+      await page.getByRole('slider', { name: 'offset slider', exact: true }).getAttribute('min'),
+      '-1',
+    );
+    assert.equal(
+      await page.locator('input[aria-label="enabled"]').getAttribute('type'),
+      'checkbox',
+    );
+    assert.equal(await page.locator('select[aria-label="style"]').inputValue(), 'matte');
+    const requestCount = await page.evaluate(
+      () => window.__events.filter((e) => e.type === 'params').length,
+    );
+    await radiusSlider.evaluate((node) => {
+      node.value = '1.2';
+      node.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    assert.equal(await page.locator('input[aria-label="radius"]').inputValue(), '1.2');
+    assert.equal(
+      await page.evaluate(() => window.__events.filter((e) => e.type === 'params').length),
+      requestCount,
+    );
+    await radiusSlider.dispatchEvent('change');
+    await page.waitForFunction(
+      (n) =>
+        window.__events.filter((e) => e.type === 'params').length === n + 1 &&
+        !document.querySelector('#stl').disabled,
+      requestCount,
+    );
+    assert.equal(await radiusSlider.inputValue(), '1.2');
+    assert.equal(await page.locator('#parameters').isVisible(), true);
+    await radiusSlider.focus();
+    for (let key = 0; key < 2; key++) {
+      const previous = await page.evaluate(
+        () => window.__events.filter((e) => e.type === 'params').length,
+      );
+      await page.keyboard.press('ArrowRight');
+      await page.waitForFunction(
+        (n) =>
+          window.__events.filter((e) => e.type === 'params').length > n &&
+          !document.querySelector('#stl').disabled,
+        previous,
+      );
+      assert.equal(await radiusSlider.evaluate((node) => node === document.activeElement), true);
+    }
+    // A background webview must not reclaim control focus after a delayed compile.
+    await page.evaluate(() => {
+      document.hasFocus = () => false;
+    });
+    const blurredRequests = await page.evaluate(
+      () => window.__events.filter((e) => e.type === 'params').length,
+    );
+    await radiusSlider.evaluate((node) => {
+      node.value = '1.3';
+      node.dispatchEvent(new Event('input', { bubbles: true }));
+      node.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await page.waitForFunction(
+      (n) =>
+        window.__events.filter((e) => e.type === 'params').length > n &&
+        !document.querySelector('#stl').disabled,
+      blurredRequests,
+    );
+    assert.equal(await radiusSlider.evaluate((node) => node === document.activeElement), false);
+    await page.evaluate(() => {
+      document.hasFocus = Document.prototype.hasFocus;
+    });
+    await radiusSlider.focus();
+    const orbitCount = await page.evaluate(
+      () => window.__commands.filter((c) => c.type === 'orbit').length,
+    );
+    const rangeBox = await radiusSlider.boundingBox();
+    await page.mouse.move(rangeBox.x + 10, rangeBox.y + rangeBox.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(rangeBox.x + rangeBox.width / 2, rangeBox.y + rangeBox.height / 2);
+    await page.mouse.up();
+    await page.waitForFunction(() => !document.querySelector('#stl').disabled);
+    assert.equal(
+      await page.evaluate(() => window.__commands.filter((c) => c.type === 'orbit').length),
+      orbitCount,
+    );
+    await page.locator('input[aria-label="enabled"]').uncheck();
+    await page.waitForFunction(() => !document.querySelector('#stl').disabled);
+    await page.locator('select[aria-label="style"]').selectOption('glossy');
+    await page.waitForFunction(() => !document.querySelector('#stl').disabled);
+    await page.locator('#parameters-close').click();
+    assert.equal(await page.locator('#parameters').isHidden(), true);
+    assert.equal(
+      await page.locator('#parameters-toggle').evaluate((node) => node === document.activeElement),
+      true,
+    );
+    await page.keyboard.press('Space');
+    assert.equal(await page.locator('#parameters').isVisible(), true);
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('#parameters').isHidden(), true);
+    await page.locator('#parameters-toggle').click();
     // [VSC-R019] Playback is below the canvas, above status, visible without hover.
     assert.equal(await page.locator('#play').isVisible(), true);
     const canvasBox = await page.locator('#scene').boundingBox();
@@ -346,6 +478,16 @@ await withCleanup(
     await page.setViewportSize({ width: 320, height: 900 });
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     const narrowCanvas = await page.locator('#scene').boundingBox();
+    const narrowPanel = await page.locator('#parameters').boundingBox();
+    assert.ok(
+      narrowPanel.x >= narrowCanvas.x &&
+        narrowPanel.x + narrowPanel.width <= narrowCanvas.x + narrowCanvas.width,
+    );
+    assert.ok(narrowPanel.y + narrowPanel.height <= narrowCanvas.y + narrowCanvas.height);
+    assert.ok(
+      await page.locator('#parameters').evaluate((node) => node.scrollHeight > node.clientHeight),
+    );
+    await page.screenshot({ path: '/tmp/modeler-vscode-parameter-panel.png', fullPage: true });
     const narrowPlayback = await page.locator('#animation').boundingBox();
     assert.ok(narrowPlayback.y >= narrowCanvas.y + narrowCanvas.height);
     assert.ok(narrowPlayback.x >= 0 && narrowPlayback.x + narrowPlayback.width <= 320);
@@ -393,6 +535,11 @@ await withCleanup(
     assert.equal(await page.locator('#presets').isHidden(), true);
     await page.waitForFunction(() => !document.querySelector('#stl').disabled);
     assert.equal(await page.locator('input[aria-label="radius"]').inputValue(), '0.5');
+    assert.equal(
+      await page.getByRole('slider', { name: 'radius slider', exact: true }).inputValue(),
+      '0.5',
+    );
+    assert.equal(await page.locator('#parameters').isVisible(), true);
     assert.equal(await page.locator('input[aria-label="tint"]').inputValue(), '0.8');
     assert.equal(await page.evaluate(() => window.__source), presetSource);
     await page.evaluate(() => {
@@ -404,6 +551,19 @@ await withCleanup(
         (e) => e.type === 'compiled' && !e.ok && e.revision === window.__revision,
       ),
     );
+    // Stale metadata stays inspectable, with a focusable Close fallback.
+    await page.locator('#parameters-toggle').click();
+    assert.equal(await page.locator('#parameters').isVisible(), true);
+    assert.equal(
+      await page.locator('#parameters-close').evaluate((node) => node === document.activeElement),
+      true,
+    );
+    assert.equal(await page.locator('input[aria-label="radius"]').isDisabled(), true);
+    await page.keyboard.press('Escape');
+    assert.equal(
+      await page.locator('#parameters-toggle').evaluate((node) => node === document.activeElement),
+      true,
+    );
     await page.locator('#actions-toggle').click();
     assert.equal(await page.locator('#presets-toggle').isDisabled(), true);
     await page.keyboard.press('Escape');
@@ -411,12 +571,18 @@ await withCleanup(
     assert.equal(await page.locator('#presets-toggle').isDisabled(), true);
     assert.equal(await page.locator('#presets button').count(), 0);
     await compile(presetSource);
+    assert.equal(await page.locator('#parameters').isHidden(), true);
+    await page.locator('#parameters-toggle').click();
     assert.equal(await page.locator('input[aria-label="radius"]').inputValue(), '1');
     assert.equal(await page.locator('input[aria-label="tint"]').inputValue(), '0.2');
     assert.equal(await page.locator('input[aria-label="radius"]').isVisible(), true);
     await page.locator('input[aria-label="radius"]').fill('1.5');
     await page.locator('input[aria-label="radius"]').press('Tab');
     await page.waitForFunction(() => !document.querySelector('#stl').disabled);
+    assert.equal(
+      await page.getByRole('slider', { name: 'radius slider', exact: true }).inputValue(),
+      '1.5',
+    );
     await page.locator('#time').fill('1');
     await page.locator('#time').dispatchEvent('input');
     await page.waitForFunction(() =>
@@ -533,6 +699,7 @@ await withCleanup(
       () => window.__commands.findLast((c) => c.type === 'compile').capabilities,
     );
     assert.ok(advertised.supportedMaterialModels.includes('surface-v1'));
+    await page.locator('#parameters-toggle').click();
     assert.equal(await page.locator('input[aria-label="radius"]').isVisible(), true);
     await page.locator('input[aria-label="radius"]').fill('1.25');
     await page.locator('input[aria-label="radius"]').press('Tab');
@@ -649,7 +816,7 @@ await withCleanup(
     assert.equal(writes, 0);
     await context.close();
     console.log(
-      'PASS [VSC-R003] [VSC-R004] [VSC-R005] [VSC-R006] [VSC-R007] [VSC-R008] [VSC-R010] [VSC-R011] [VSC-R012] [VSC-R013] [VSC-R014] [VSC-R015] [VSC-R016] [VSC-R017] [VSC-R018] [VSC-R019] [VSC-R020] GPU preview/exports/controls/fonts/timeout/recovery; no writes',
+      'PASS [VSC-R003] [VSC-R004] [VSC-R005] [VSC-R006] [VSC-R007] [VSC-R008] [VSC-R010] [VSC-R011] [VSC-R012] [VSC-R013] [VSC-R014] [VSC-R015] [VSC-R016] [VSC-R017] [VSC-R018] [VSC-R019] [VSC-R020] [VSC-R021] [VSC-R022] GPU preview/exports/controls/fonts/timeout/recovery; no writes',
     );
   },
   async () => {

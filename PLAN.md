@@ -74,3 +74,14 @@ button and nested preset-name buttons. Preserve temporary override merging and
 revision protocol; close/keyboard/refresh behavior explicit. Test keyboard nesting,
 no-preset/invalid disable, existing compile/restart recovery, override merging and
 reset, long-name320px bounds. Run package, GPU browser, isolated host, conformance.
+
+
+## Parameter overlay and sliders — VSC-R021..022
+
+Add accessible sliders-style toggle leftofcog and default-hidden scrollable right-scene
+overlay without canvas resize. Preserve panel during params/presets; close on source.
+Pair numeric fields with bounded sliders or deterministic finite fallback windows,
+int step1/float any. Input syncs locally; change commits once using existing params
+protocol. Preserve keyboard focus through rebuilds when still relevant. Keep bool/enum.
+Pure range-boundary tests and actual browser overlay/focus/slider commit/sync/preset/
+narrow/no-orbit tests first, then package, GPU browser, isolated host, independentreview.

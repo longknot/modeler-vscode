@@ -47,7 +47,11 @@ The preview tab tracks the bound filename. The compact toolbar keeps the rendere
 and Reset view visible. **⚙ Preview actions** contains Compile, Restart, STL/PNG
 exports, Open Font, and a **Presets** submenu. Presets is disabled when the model
 has no presets or the current preview is not compiled successfully. Playback appears directly below the scene for animated models;
-parameter inputs remain above the scene. The actions menu supports keyboard
+**Parameters** (sliders icon left of the cog) opens a stacked overlay at the right
+of the scene. It starts hidden; use its close button or Escape to dismiss it.
+Numeric parameters have sliders plus precise number fields; slider changes apply
+on release. Boolean and enum parameters retain checkboxes/dropdowns. The panel
+stays open while changing parameters or presets and closes on source compile. The actions menu supports keyboard
 activation and Escape, and closes after an action or an outside click. Escape
 closes an expanded Presets submenu first, then the cog menu. **Ray tracing settings** starts collapsed; expand it for sample/depth
 controls and progress. Its disclosure state lasts for the webview session.

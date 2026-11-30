@@ -179,6 +179,13 @@ await withCleanup(
       );
     };
     await compile(source);
+    // [VSC-R015] [VSC-R016] Compact primary controls and no duplicate filename.
+    assert.equal(await page.locator('#name').count(), 0);
+    assert.equal(await page.getByText('test.mdg', { exact: true }).count(), 0);
+    assert.equal(await page.locator('#backend').isVisible(), true);
+    await page.setViewportSize({ width: 320, height: 900 });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await page.setViewportSize({ width: 900, height: 1100 });
     // [VSC-R011] Exercise actual pointer capture, CSS dimensions and worker IPC.
     const box = await page.locator('#scene').boundingBox();
     await page.mouse.move(box.x + 30, box.y + 30);
@@ -257,7 +264,9 @@ await withCleanup(
     await compile(
       'param float radius = 1 [.1, 2]\nduration 2\nstartshape MAIN\nrule MAIN { R 1 BALL { s $radius } }',
     );
-    await page.locator('summary').click();
+    assert.equal(await page.locator('#play').isVisible(), true);
+    assert.equal(await page.locator('#presets').isVisible(), true);
+    assert.equal(await page.locator('input[aria-label="radius"]').isVisible(), true);
     await page.locator('input[aria-label="radius"]').fill('1.5');
     await page.locator('input[aria-label="radius"]').press('Tab');
     await page.waitForFunction(() => !document.querySelector('#stl').disabled);
@@ -340,6 +349,22 @@ await withCleanup(
     });
     await page.selectOption('#backend', 'pathtracer');
     await page.waitForFunction(() => !document.querySelector('#stl').disabled);
+    assert.equal(await page.locator('#trace-controls').isVisible(), true);
+    assert.equal(await page.locator('#trace-samples').isHidden(), true);
+    const raySummary = page.locator('#trace-controls > summary');
+    await raySummary.focus();
+    await page.keyboard.press('Enter');
+    assert.equal(await page.locator('#trace-samples').isVisible(), true);
+    const optionsBeforeToggle = await page.evaluate(() => window.__traceOptions);
+    const disposalsBeforeToggle = await page.evaluate(() => window.__traceDisposals ?? 0);
+    await raySummary.click();
+    assert.equal(await page.locator('#trace-samples').isHidden(), true);
+    await raySummary.click();
+    assert.equal(await page.evaluate(() => window.__traceDisposals ?? 0), disposalsBeforeToggle);
+    assert.deepEqual(await page.evaluate(() => window.__traceOptions), optionsBeforeToggle);
+    await page.setViewportSize({ width: 320, height: 900 });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await page.setViewportSize({ width: 900, height: 1100 });
     await page.selectOption('#trace-samples', '16');
     await page.selectOption('#trace-interactions', '6');
     await page.waitForFunction(
@@ -361,8 +386,7 @@ await withCleanup(
       () => window.__commands.findLast((c) => c.type === 'compile').capabilities,
     );
     assert.ok(advertised.supportedMaterialModels.includes('surface-v1'));
-    if (!(await page.locator('#parameters').evaluate((node) => node.open)))
-      await page.locator('summary').click();
+    assert.equal(await page.locator('input[aria-label="radius"]').isVisible(), true);
     await page.locator('input[aria-label="radius"]').fill('1.25');
     await page.locator('input[aria-label="radius"]').press('Tab');
     await page.waitForFunction(() => !document.querySelector('#stl').disabled);
@@ -376,6 +400,12 @@ await withCleanup(
     assert.equal(await page.locator('#png').isDisabled(), true);
     await page.selectOption('#backend', 'pathtracer');
     await page.waitForFunction(() => !document.querySelector('#stl').disabled);
+    assert.equal(await page.locator('#trace-controls').evaluate((node) => node.open), true);
+    assert.equal(await page.locator('#trace-samples').inputValue(), '16');
+    await page.locator('#trace-controls > summary').click();
+    await compile(materialSource);
+    assert.equal(await page.locator('#trace-controls').evaluate((node) => node.open), false);
+    await page.screenshot({ path: '/tmp/modeler-vscode-compact-collapsed.png', fullPage: true });
     await page.evaluate(() => {
       window.__events = [];
     });
@@ -415,6 +445,7 @@ await withCleanup(
       window.__traceLost = false;
       window.__traceFailure = true;
     });
+    await page.locator('#trace-controls > summary').click();
     await page.selectOption('#trace-samples', '64');
     await page.waitForFunction(() =>
       document.querySelector('#errors').textContent.includes('Injected WebGPU unavailable'),
@@ -471,7 +502,7 @@ await withCleanup(
     assert.equal(writes, 0);
     await context.close();
     console.log(
-      'PASS [VSC-R003] [VSC-R004] [VSC-R005] [VSC-R006] [VSC-R007] [VSC-R008] [VSC-R010] [VSC-R011] [VSC-R012] [VSC-R013] [VSC-R014] GPU preview/exports/controls/fonts/timeout/recovery; no writes',
+      'PASS [VSC-R003] [VSC-R004] [VSC-R005] [VSC-R006] [VSC-R007] [VSC-R008] [VSC-R010] [VSC-R011] [VSC-R012] [VSC-R013] [VSC-R014] [VSC-R015] [VSC-R016] GPU preview/exports/controls/fonts/timeout/recovery; no writes',
     );
   },
   async () => {

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Keep preview tab title in sync when switching model documents.
+- Compact preview toolbar; show playback/parameters directly and collapse ray settings.
+
 - Forward renderer capabilities to the model worker so explicit MATERIAL scenes
   compile and export correctly with ray tracing.
 

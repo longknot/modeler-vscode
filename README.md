@@ -41,6 +41,11 @@ WebGPU. There is no silent fallback.
 The GPU adapter belongs to the VS Code/Electron environment; this extension does
 not launch Chrome or force an NVIDIA adapter.
 
+The preview tab tracks the bound filename. The compact toolbar keeps the renderer
+and actions visible; playback and parameter/preset inputs appear for models that
+provide them. **Ray tracing settings** starts collapsed; expand it for sample/depth
+controls and progress. Its disclosure state lasts for the webview session.
+
 Mouse orbit matches the webapp’s direction and sensitivity, scaled to viewport size.
 Ray tracing provides progressive shadows and material reflections. Its controls
 select **16 / 64 / 256 samples** and **1 / 3 / 6 surface interactions** (defaults

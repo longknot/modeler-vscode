@@ -137,6 +137,23 @@ number. A bundled engine = pinned npm tarball in vendor plus built-in bundles.
   scenes MUST compile, render and export PNG with the ray tracer selected, while
   unsupported backends MUST retain the engine's material rejection behavior.
 
+- **VSC-R015** (MUST) The native preview tab title MUST be `Modeler · <basename>`
+  for its currently bound document, updating on each binding/compile including
+  switching saved or untitled documents and failed/oversized compilations.
+  Closing the bound document MUST reset the title to `Modeler Preview` until a
+  new document binds. Focusing the preview or an unrelated editor MUST retain
+  the bound title. The webview MUST NOT repeat the bound filename in its content.
+- **VSC-R016** (MUST) The webview MUST use a compact wrapping toolbar with the
+  backend selector and existing compile/reset/export/font/restart actions. Playback
+  controls for positive-duration models and parameter/preset inputs for models
+  with metadata MUST be visible without opening any disclosure. Ray-specific
+  sample/depth controls and progress MUST live in a keyboard-operable `Ray tracing
+  settings` disclosure, initially collapsed and hidden for raster backends.
+  Its open/closed state MUST persist through source recompiles and backend switches
+  during that webview session; expanding/collapsing MUST NOT recreate the renderer.
+  The layout MUST avoid horizontal overflow at320CSS pixels. Existing action IDs,
+  authorization and renderer/sample/depth behavior MUST remain intact.
+
 ## Grammar and Interface
 
 No DSL changes. Extension id longknot.modeler-vscode, language id modeler-mdg.
@@ -205,6 +222,16 @@ Then it accepts the material and scene-only PNG contains the model
 Given a backend without surface-v1 support
 When the same material scene is compiled
 Then the engine reports unsupported materials and export remains disabled
+
+Given a bound preview and a second .mdg editor
+When the second editor becomes active and then the first becomes active again
+Then the native preview tab tracks each bound filename without a duplicate in its content
+
+Given ray tracing and an animated parameterized model
+When the preview loads
+Then ray settings are collapsed while backend, playback and parameter/preset controls remain usable
+When ray settings are expanded or collapsed
+Then the existing renderer remains active and the controls retain their values
 ```
 
 ## Test Plan
@@ -225,6 +252,8 @@ Then the engine reports unsupported materials and export remains disabled
 | VSC-R012 | test/browser.mjs (GPU progress, controls, failure and switch recovery) |
 | VSC-R013 | test/lighting.test.ts + test/browser.mjs (ray PNG) |
 | VSC-R014 | test/runtime.test.ts (capability forwarding/retention/reset) + test/browser.mjs (MATERIAL compile/restart/PNG/backend switching) |
+| VSC-R015 | test/extension-host.ts (native tab switching/close/focus) + test/browser.mjs (no duplicate filename) |
+| VSC-R016 | test/browser.mjs (default collapse, keyboard disclosure, primary controls, narrow layout and state preservation) |
 
 ## Parity Notes
 
@@ -236,6 +265,26 @@ engine workers and a 3D preview instead of Mantra's CLI/debugger/notebook featur
 None for this change. Module resolution remains deferred.
 
 ## Changelog
+
+- 2026-11-30 — Implemented and Verified VSC-R015..016 after independent
+  conformance review (pass). Package/check passes18unit tests and16/16 requirement
+  coverage. Native Chrome158 NVIDIA/Pascal verifies compact layout,320px overflow,
+  primary control visibility, collapsed ray disclosure/keyboard/state retention
+  and all previous rendering/material/export regressions. Isolated VSCode1.148
+  under Xvfb/SwiftShader verifies tab switching/focus/error/source-close reset.
+  The host test explicitly restores source focus before closing its editor.
+
+
+- 2026-11-30 — Approved VSC-R015..016 under ADR-0009 after independent
+  compact_spec_review and spec-authoring self-review. Native tab state and browser
+  disclosure/overflow assertions provide direct evidence for each behavior.
+
+
+- 2026-11-30 — Proposed owner-requested tab-title tracking and compact preview
+  layout (VSC-R015..016). Move existing ray controls into a collapsed native
+  disclosure; keep model controls directly accessible. No new tracer algorithms
+  or controls are introduced. Plan tagged host/browser regressions before changes.
+
 
 - 2026-11-30 — Implemented and Verified VSC-R014 after independent conformance
   review. The new runtime regression reproduced the exact surface-v1 error before

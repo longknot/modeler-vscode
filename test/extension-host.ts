@@ -57,6 +57,49 @@ export async function run() {
     'Preview did not become ready',
   );
   await waitFor(() => api.getPreviewState().valid, 'Preview compilation did not succeed');
+  // [VSC-R015] Read actual native tabs as the preview follows editor changes.
+  const previewTab = () =>
+    vscode.window.tabGroups.all
+      .flatMap((group) => group.tabs)
+      .find(
+        (tab) => tab.input instanceof vscode.TabInputWebview && tab.label.startsWith('Modeler'),
+      );
+  const title = (doc: vscode.TextDocument) => `Modeler · ${doc.uri.path.split('/').at(-1)}`;
+  assert.equal(previewTab()?.label, title(document));
+  await vscode.window.showTextDocument(example, vscode.ViewColumn.One);
+  await waitFor(
+    () =>
+      api.getPreviewState().uri === example.uri.toString() &&
+      api.getPreviewState().valid &&
+      previewTab()?.label === title(example),
+    'Preview tab did not follow second document',
+  );
+  await vscode.window.showTextDocument(document, vscode.ViewColumn.One);
+  await waitFor(
+    () =>
+      api.getPreviewState().uri === document.uri.toString() &&
+      api.getPreviewState().valid &&
+      previewTab()?.label === title(document),
+    'Preview tab did not follow original document',
+  );
+  const exampleTab = vscode.window.tabGroups.all
+    .flatMap((group) => group.tabs)
+    .find(
+      (tab) =>
+        tab.input instanceof vscode.TabInputText &&
+        tab.input.uri.toString() === example.uri.toString(),
+    );
+  if (exampleTab) await vscode.window.tabGroups.close(exampleTab);
+  await vscode.commands.executeCommand('workbench.action.focusSecondEditorGroup');
+  assert.equal(previewTab()?.label, title(document));
+  await vscode.window.showTextDocument(document, vscode.ViewColumn.One);
+  await vscode.commands.executeCommand('workbench.action.focusFirstEditorGroup');
+  await waitFor(() => {
+    const active = vscode.window.tabGroups.activeTabGroup.activeTab?.input;
+    return (
+      active instanceof vscode.TabInputText && active.uri.toString() === document.uri.toString()
+    );
+  }, 'Source editor did not regain focus after preview focus');
   const edit = new vscode.WorkspaceEdit();
   edit.insert(document.uri, document.positionAt(document.getText().length), '\nrule BROKEN {');
   await vscode.workspace.applyEdit(edit);
@@ -66,13 +109,18 @@ export async function run() {
     'Syntax diagnostic missing',
   );
   assert.equal(api.getPreviewState().valid, false);
+  assert.equal(previewTab()?.label, title(document));
   await vscode.commands.executeCommand('workbench.action.revertAndCloseActiveEditor');
   await waitFor(
-    () => api.getPreviewState().uri === null,
-    'Closing the bound source did not invalidate preview',
+    () =>
+      api.getPreviewState().open &&
+      api.getPreviewState().uri === null &&
+      previewTab()?.label === 'Modeler Preview',
+    `Closing the bound source did not invalidate preview and reset its tab title: ${JSON.stringify({ state: api.getPreviewState(), tabs: vscode.window.tabGroups.all.flatMap((group) => group.tabs).map((tab) => ({ label: tab.label, webview: tab.input instanceof vscode.TabInputWebview })) })}`,
   );
+  assert.equal(previewTab()?.label, 'Modeler Preview');
   await vscode.commands.executeCommand('workbench.action.closeAllEditors');
   console.log(
-    'PASS [VSC-R001] [VSC-R002] [VSC-R003] [VSC-R008] actual VS Code activation/language services/preview',
+    'PASS [VSC-R001] [VSC-R002] [VSC-R003] [VSC-R008] [VSC-R015] actual VS Code activation/language services/preview',
   );
 }

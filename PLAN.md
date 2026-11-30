@@ -34,3 +34,13 @@ from the worker bridge, and retain only for that ModelerView lifetime. Tests fir
 runtime MATERIAL acceptance/params/font/replacement/clearing, actual browser material
 compilation/restart/raster rejection/tracer recovery/colored PNG. Run full extension
 check/package, browser and isolated VS Code host; record independent reviews.
+
+
+## Compact preview and tab tracking — VSC-R015..016
+
+Update native title before compile validation on every binding; clear on close.
+Remove duplicate content filename, consolidate toolbar, expose playback/metadata,
+and use native collapsed details for existing ray controls. Keep the details node
+through renderer/source changes. Test native tab switching/focus/error/close and
+browser default/keyboard/state/320px overflow; run package, GPU browser, isolated
+VS Code host and independent conformance review.

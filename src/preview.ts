@@ -403,7 +403,6 @@ window.addEventListener('message', (event: MessageEvent<HostMessage>) => {
     source = message.source;
     timeoutMs = Math.max(1000, Math.min(60000, message.timeoutMs));
     resolution = message.resolution;
-    el('name').textContent = message.name;
     status.textContent = 'Compiling…';
     errors.hidden = true;
     resetAcceptance();
@@ -429,7 +428,6 @@ window.addEventListener('message', (event: MessageEvent<HostMessage>) => {
       : 'Source changed · compile to update';
     if (message.closed) {
       source = '';
-      el('name').textContent = 'Modeler v2';
     }
   } else if (message.type === 'params') {
     revision = message.revision;

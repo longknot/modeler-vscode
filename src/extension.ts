@@ -84,6 +84,7 @@ export function activate(context: vscode.ExtensionContext) {
     if (!trusted() || !panel) return;
     const source = doc.getText();
     binding.update(doc.uri.toString(), doc.version);
+    panel.title = `Modeler · ${basename(doc.uri.path) || 'Untitled model'}`;
     pendingExports.clear();
     runtimeDiagnostics.delete(doc.uri);
     if (Buffer.byteLength(source, 'utf8') > MAX_SOURCE_BYTES) {
@@ -270,7 +271,7 @@ export function activate(context: vscode.ExtensionContext) {
     const media = vscode.Uri.joinPath(context.extensionUri, 'media');
     panel = vscode.window.createWebviewPanel(
       'modeler.preview',
-      `Modeler · ${basename(doc.uri.path)}`,
+      `Modeler · ${basename(doc.uri.path) || 'Untitled model'}`,
       { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true },
       { enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [media] },
     );
@@ -367,6 +368,7 @@ export function activate(context: vscode.ExtensionContext) {
       diagnostics.delete(doc.uri);
       runtimeDiagnostics.delete(doc.uri);
       if (binding.uri === key) {
+        if (panel) panel.title = 'Modeler Preview';
         binding.clear();
         pendingExports.clear();
         post({ type: 'invalidate', revision: binding.revision, closed: true });

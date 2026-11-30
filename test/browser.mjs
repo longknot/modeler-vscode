@@ -196,7 +196,7 @@ await withCleanup(
     assert.equal(await page.locator('#animation').isHidden(), true);
     await page.locator('#actions-toggle').focus();
     await page.keyboard.press('Enter');
-    for (const id of ['stl', 'png', 'font']) {
+    for (const id of ['compile', 'restart', 'stl', 'png', 'font']) {
       assert.equal(await page.locator(`#actions-menu #${id}`).count(), 1);
       assert.equal(await page.locator(`#${id}`).isVisible(), true);
       await page.keyboard.press('Tab');
@@ -215,6 +215,13 @@ await withCleanup(
     assert.equal(await page.locator('#actions-menu').evaluate((node) => node.open), true);
     await page.locator('#reset').click();
     assert.equal(await page.locator('#actions-menu').evaluate((node) => node.open), false);
+    assert.equal(await page.locator('#presets-toggle').isDisabled(), true);
+    const revisionBeforeCompile = await page.evaluate(() => window.__revision);
+    await action('compile');
+    await page.waitForFunction(
+      (rev) => window.__revision > rev && !document.querySelector('#stl').disabled,
+      revisionBeforeCompile,
+    );
     await action('font');
     assert.ok(
       await page.evaluate(() =>
@@ -325,9 +332,9 @@ await withCleanup(
       ),
     );
     assert.equal(await page.locator('#stl').isDisabled(), true);
-    await compile(
-      'param float radius = 1 [.1, 2]\nduration 2\nstartshape MAIN\nrule MAIN { R 1 BALL { s $radius } }',
-    );
+    const presetSource =
+      'param float radius = 1 [.1, 2]\nparam float tint = .2 [0, 1]\npreset SMALL { radius = .5 }\npreset VERY_LONG_PRESET_NAME_TO_CHECK_NARROW_SUBMENU_WRAPPING { radius = 1.8 }\nduration 2\nstartshape MAIN\nrule MAIN { R 1 G $tint BALL { s $radius } }';
+    await compile(presetSource);
     // [VSC-R019] Playback is below the canvas, above status, visible without hover.
     assert.equal(await page.locator('#play').isVisible(), true);
     const canvasBox = await page.locator('#scene').boundingBox();
@@ -344,7 +351,68 @@ await withCleanup(
     assert.ok(narrowPlayback.x >= 0 && narrowPlayback.x + narrowPlayback.width <= 320);
     await page.screenshot({ path: '/tmp/modeler-vscode-actions-playback.png', fullPage: true });
     await page.setViewportSize({ width: 900, height: 1100 });
+    // [VSC-R020] Presets are a keyboard-operable nested cog submenu.
+    assert.equal(await page.locator('#parameters #presets').count(), 0);
+    await page.locator('input[aria-label="tint"]').fill('.8');
+    await page.locator('input[aria-label="tint"]').press('Tab');
+    await page.waitForFunction(() => !document.querySelector('#stl').disabled);
+    await page.locator('#actions-toggle').click();
+    assert.equal(await page.locator('#presets-toggle').isEnabled(), true);
+    await page.locator('#presets-toggle').focus();
+    await page.keyboard.press('Enter');
     assert.equal(await page.locator('#presets').isVisible(), true);
+    await page.keyboard.press('Tab');
+    assert.equal(
+      await page
+        .getByRole('button', { name: 'SMALL', exact: true })
+        .evaluate((node) => node === document.activeElement),
+      true,
+    );
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('#presets').isHidden(), true);
+    assert.equal(await page.locator('#actions-menu').evaluate((node) => node.open), true);
+    assert.equal(
+      await page.locator('#presets-toggle').evaluate((node) => node === document.activeElement),
+      true,
+    );
+    await page.keyboard.press('Space');
+    assert.equal(await page.locator('#presets').isVisible(), true);
+    await page.locator('#reset').click();
+    assert.equal(await page.locator('#actions-menu').evaluate((node) => node.open), false);
+    await page.locator('#actions-toggle').click();
+    assert.equal(await page.locator('#presets').isHidden(), true);
+    await page.locator('#presets-toggle').click();
+    await page.setViewportSize({ width: 320, height: 900 });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    const submenuBox = await page.locator('#presets').boundingBox();
+    assert.ok(submenuBox.x >= 0 && submenuBox.x + submenuBox.width <= 320);
+    await page.screenshot({ path: '/tmp/modeler-vscode-presets-submenu.png', fullPage: true });
+    await page.setViewportSize({ width: 900, height: 1100 });
+    await page.getByRole('button', { name: 'SMALL', exact: true }).click();
+    assert.equal(await page.locator('#actions-menu').evaluate((node) => node.open), false);
+    assert.equal(await page.locator('#presets').isHidden(), true);
+    await page.waitForFunction(() => !document.querySelector('#stl').disabled);
+    assert.equal(await page.locator('input[aria-label="radius"]').inputValue(), '0.5');
+    assert.equal(await page.locator('input[aria-label="tint"]').inputValue(), '0.8');
+    assert.equal(await page.evaluate(() => window.__source), presetSource);
+    await page.evaluate(() => {
+      window.__source = 'rule BROKEN {';
+      window.__compile();
+    });
+    await page.waitForFunction(() =>
+      window.__events.some(
+        (e) => e.type === 'compiled' && !e.ok && e.revision === window.__revision,
+      ),
+    );
+    await page.locator('#actions-toggle').click();
+    assert.equal(await page.locator('#presets-toggle').isDisabled(), true);
+    await page.keyboard.press('Escape');
+    await compile(source);
+    assert.equal(await page.locator('#presets-toggle').isDisabled(), true);
+    assert.equal(await page.locator('#presets button').count(), 0);
+    await compile(presetSource);
+    assert.equal(await page.locator('input[aria-label="radius"]').inputValue(), '1');
+    assert.equal(await page.locator('input[aria-label="tint"]').inputValue(), '0.2');
     assert.equal(await page.locator('input[aria-label="radius"]').isVisible(), true);
     await page.locator('input[aria-label="radius"]').fill('1.5');
     await page.locator('input[aria-label="radius"]').press('Tab');
@@ -387,7 +455,7 @@ await withCleanup(
     });
     await action('png');
     await page.waitForFunction(() => window.__captures.length === 1);
-    await page.locator('#restart').click();
+    await action('restart');
     await page.waitForFunction(() =>
       window.__events.some(
         (e) => e.type === 'compiled' && e.ok && e.revision === window.__revision,
@@ -469,7 +537,7 @@ await withCleanup(
     await page.locator('input[aria-label="radius"]').fill('1.25');
     await page.locator('input[aria-label="radius"]').press('Tab');
     await page.waitForFunction(() => !document.querySelector('#stl').disabled);
-    await page.locator('#restart').click();
+    await action('restart');
     await page.waitForFunction(() => !document.querySelector('#stl').disabled);
     // Raster backends in the pinned engine do not support explicit materials.
     await page.selectOption('#backend', 'webgl2');
@@ -570,7 +638,7 @@ await withCleanup(
     await page.evaluate((text) => {
       window.__source = text;
     }, source);
-    await page.locator('#restart').click();
+    await action('restart');
     await page.waitForFunction(
       () =>
         window.__events.some(
@@ -581,7 +649,7 @@ await withCleanup(
     assert.equal(writes, 0);
     await context.close();
     console.log(
-      'PASS [VSC-R003] [VSC-R004] [VSC-R005] [VSC-R006] [VSC-R007] [VSC-R008] [VSC-R010] [VSC-R011] [VSC-R012] [VSC-R013] [VSC-R014] [VSC-R015] [VSC-R016] [VSC-R017] [VSC-R018] [VSC-R019] GPU preview/exports/controls/fonts/timeout/recovery; no writes',
+      'PASS [VSC-R003] [VSC-R004] [VSC-R005] [VSC-R006] [VSC-R007] [VSC-R008] [VSC-R010] [VSC-R011] [VSC-R012] [VSC-R013] [VSC-R014] [VSC-R015] [VSC-R016] [VSC-R017] [VSC-R018] [VSC-R019] [VSC-R020] GPU preview/exports/controls/fonts/timeout/recovery; no writes',
     );
   },
   async () => {

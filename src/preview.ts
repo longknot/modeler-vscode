@@ -63,7 +63,10 @@ function enable(value: boolean) {
     'input,select',
   ))
     input.disabled = !value;
-  el<HTMLSelectElement>('presets').disabled = !value;
+  el<HTMLButtonElement>('presets-toggle').disabled =
+    !value || el('presets').childElementCount === 0;
+  for (const button of el('presets').querySelectorAll('button')) button.disabled = !value;
+  if (!value) closePresets();
 }
 function clearHeartbeat() {
   if (heartbeat !== undefined) clearTimeout(heartbeat);
@@ -202,16 +205,19 @@ function fields(state: ModelState) {
     label.append(input);
     container.append(label);
   }
-  const presets = el<HTMLSelectElement>('presets');
-  presets.replaceChildren(new Option('Choose…', ''));
-  for (const name of Object.keys(state.presets)) presets.append(new Option(name, name));
-  presets.onchange = () => {
-    const selected = state.presets[presets.value];
-    if (selected) {
+  const presets = el('presets');
+  closePresets();
+  presets.replaceChildren();
+  for (const [name, selected] of Object.entries(state.presets)) {
+    const button = document.createElement('button');
+    button.textContent = name;
+    button.addEventListener('click', () => {
+      closeActions(true);
       enable(false);
       post({ type: 'params', revision, params: { ...values, ...selected } });
-    }
-  };
+    });
+    presets.append(button);
+  }
   el('animation').hidden = state.duration <= 0;
   el<HTMLInputElement>('time').max = String(Math.max(0, state.duration));
 }
@@ -471,25 +477,43 @@ window.addEventListener('message', (event: MessageEvent<HostMessage>) => {
     }
   }
 });
+function closePresets(focusTrigger = false) {
+  el('presets').hidden = true;
+  el('presets-toggle').setAttribute('aria-expanded', 'false');
+  if (focusTrigger) el('presets-toggle').focus();
+}
 function closeActions(focusTrigger = false) {
+  closePresets();
   el<HTMLDetailsElement>('actions-menu').open = false;
   if (focusTrigger) el('actions-toggle').focus();
 }
 for (const action of ['compile', 'reset', 'stl', 'png', 'font'] as const)
   el(action).addEventListener('click', () => {
     post({ type: 'request', action });
-    if (action === 'stl' || action === 'png' || action === 'font') closeActions(true);
+    if (action !== 'reset') closeActions(true);
   });
+el('presets-toggle').addEventListener('click', () => {
+  const button = el<HTMLButtonElement>('presets-toggle');
+  if (button.disabled) return;
+  const open = el('presets').hidden;
+  el('presets').hidden = !open;
+  button.setAttribute('aria-expanded', String(open));
+});
+el('actions-menu').addEventListener('toggle', () => {
+  if (!el<HTMLDetailsElement>('actions-menu').open) closePresets();
+});
 document.addEventListener('click', (event) => {
   if (event.target instanceof Node && !el('actions-menu').contains(event.target)) closeActions();
 });
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && el<HTMLDetailsElement>('actions-menu').open) {
     event.preventDefault();
-    closeActions(true);
+    if (!el('presets').hidden) closePresets(true);
+    else closeActions(true);
   }
 });
 el('restart').addEventListener('click', () => {
+  closeActions(true);
   enable(false);
   el('font-status').textContent = 'Font bindings cleared. Select the font again if needed.';
   void startWorker()

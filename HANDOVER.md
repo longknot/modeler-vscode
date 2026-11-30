@@ -2,69 +2,72 @@
 
 ## Objective and completed work
 
-Owner requested moving at least STL/PNG/Open Font into a native tab menu or a cog
-menu, and moving playback below the scene or into a hover overlay. Implemented the
-allowed cog-menu and always-visible-below-scene options in modeler-vscode.
+Owner requested Compile and Restart in the cog menu, and Presets as a submenu,
+possibly disabled if none. Completed in modeler-vscode with approved VSC-R020 and
+VSC-R016/018 amendments before behavior changes.
 
-- Toolbar keeps backend, Compile, Reset view, Restart; cog Preview actions at right
-  contains the existing STL/PNG/Open Font buttons without duplicates.
-- Native details disclosure starts closed. Enter/Space activate it; normal Tab
-  navigation reaches buttons. Escape closes and focuses trigger; outside click
-  closes without moving focus; invoking an enabled action closes/focuses trigger.
-- Export disabled states, action IDs, IPC, revision/token/trust guards and native
-  dialogs remain intact. No privilege-boundary or engine/API changes.
-- Positive-duration playback row now directly below canvas and before status/errors;
-  persistent without hover, hidden for static models. Existing playback/seek/pause
-  logic unchanged. Parameters/presets stay above scene; ray settings still collapsed
-  by default and retain open state through source/backend changes.
-- Approved VSC-R018..019 and amended VSC-R016 toolbar inventory before implementation,
-  independent actions_spec_review approved and actions_conformance_review passed.
+- Primary toolbar now Renderer, Reset view, cog only. Compile and Restart moved
+  inside existing Preview actions menu; their IDs/protocol/recovery behavior retained.
+- Replaced standalone preset select with Presets button and indented nested list of
+  current model names inside cog. Disabled when no presets or current preview invalid.
+  Parameter fields remain above scene; playback remains below it.
+- Preset selection merges with current temporary overrides through existing params/
+  revision protocol, closes both levels and focuses cog, without editing source.
+  Source compile/document switches reset overrides and refresh available names.
+- Enter/Space toggle submenu, Tab reaches entries, Escape closes submenu/focuses its
+  button then a second Escape closes cog. Outside/main/action close and metadata
+  rebuild collapse submenu; disabled-state transitions disable entries and close it.
+- Names assigned as textContent. Indented scrollable list with wrapping labels fits
+  narrow panes; no duplicate preset selector or Compile/Restart outside cog.
+- Independent presets_spec_review approved and presets_conformance_review passed.
+  No engine/API/protocol/privilege-boundary changes. Export guards remain intact.
 
 ## Evidence
 
-- Browser regression first reproduced missing menu before implementation.
-  /tmp/modeler-vscode-actions-red.log.
-- npm run package:20/20unit tests, strict typecheck/lint,19/19requirements without
+- Browser test first reproduced Compile outside cog before implementation:
+  /tmp/modeler-vscode-presets-red.log.
+- npm run package:20/20unit tests, strict typecheck/lint,20/20requirements without
   orphan tags, build and standalone VSIX inspection20entries pass.
-  /tmp/modeler-vscode-actions-package.log.
-- Native Chrome158.0.8127.88 NVIDIA/Pascal fallback=false browser suite passes menu
-  Enter/Space/Tab/Escape, outside/action close, font request and actual STL/PNG exports,
-  failed-compile disabled export buttons,320px menu bounds/no overflow, playback
-  below canvas/above status, static hide and existing seek/play/worker/material/
-  continuation/race/recovery tests. No page errors or network writes.
-  /tmp/modeler-vscode-actions-browser.log.
-- Inspected /tmp/modeler-vscode-actions-playback.png:320px preview with cog at right
-  and Play/slider/clock directly below the scene without overlap.
-- Isolated VSCode1.148 host with built VSIX passes activation, language services,
-  preview, native tab tracking/focus/close, without sibling sources/node_modules.
-  /tmp/modeler-vscode-actions-packaged.log. Xvfb/Electron SwiftShader host evidence
-  is distinct from native NVIDIA browser evidence.
-- Engine source/tarball/lockfile unchanged in this task. Last full core check remains
-  869tests passed/16optional skips, all spec/trace/build checks, recorded in
+  /tmp/modeler-vscode-presets-package.log.
+- Native Chrome158.0.8127.88 NVIDIA/Pascal fallback=false browser passes keyboard
+  navigation through moved Compile/Restart, actual compile/restart recovery, Presets
+  Enter/Space/Tab/Escape, outside/selection closure, enabled/no-preset/invalid disable,
+  preset application preserving a different parameter override, source unchanged,
+  source-compile default reset and stale-name removal, long-name320px bounds, plus
+  existing rendering/material/continuation/export/font/playback/race/recovery suite.
+  No page errors or network writes. /tmp/modeler-vscode-presets-browser.log.
+- Inspected /tmp/modeler-vscode-presets-submenu.png showing narrow expanded submenu,
+  wrapped long name, compact toolbar and playback below scene.
+- Actual isolated VSCode1.148/Xvfb/SwiftShader host passes activation/language services/
+  preview/native tab tracking/close without sibling sources or runtime node_modules.
+  /tmp/modeler-vscode-presets-packaged.log. This is software GPU host evidence;
+  NVIDIA evidence is from the native browser, not VS Code.
+- Engine source/tarball/lockfile unchanged. Last core full check remains869tests
+  passed/16optional skips, all spec/trace/build checks, recorded in
   /tmp/modeler-vscode-continuation-sync.log.
 
-## Next action and decisions
+## Next action, decisions and open questions
 
-Install rebuilt modeler-vscode-0.1.0.vsix and reload VS Code. Use the cog for exports
-and Open Font; playback appears below scene. No unresolved task questions.
+Install rebuilt modeler-vscode-0.1.0.vsix and reload VS Code. Use cog for Compile,
+Restart, exports, Open Font and Presets. Nested list uses click/keyboard expansion
+inside menu to fit narrow panes. No open task questions. Restart still clears fonts.
 
-Prior features remain: explicit continuation-capable bundled engine (SPEC0350),
-actual rollercoaster POV verified39168triangles/32seconds/seek0→8→0; native current-file
-preview title, no duplicate filename; material capability bridge and ray defaults;
-webapp-parity orbit and existing export-generation/revision guards. Advanced ray
-photon/cache controls remain webapp-only; module resolution deferred. Fonts require
-reselection after worker restart.
+Prior features retained: explicit-continuation-capable engine and actual rollercoaster
+POV compile/seek evidence39168triangles/32seconds; source-bound native tab title,
+no duplicate filename; material capability forwarding, ray tracing and lighting;
+webapp-parity orbit and all source/revision/worker/backend/export-generation guards.
+Advanced photon/cache controls remain webapp-only; module resolution deferred.
 
 ## Repo state and cautions
 
-Separate modeler-vscode repository on main. Significant verified changes committed
+Separate modeler-vscode repository on main. Significant verified change committed
 locally; no push/publication. No unrelated sibling work staged or edited. Generated
-VSIX/dist/media JS/test editor ignored. The engine archive and lock remain in sync.
+VSIX/dist/media JS/test editor ignored. Engine tarball/lock remain in sync.
 SPEC-VSC-0001 is Verified.
 
 Sandbox requires escalation for localhost/browser/host integration. Unset
-ELECTRON_RUN_AS_NODE when launching downloaded VSCode under Xvfb. Run host tests
-sequentially because they share profile; explicitly restore source group focus
-before closing its editor. Do not treat native browser evidence as NVIDIA in VS Code.
+ELECTRON_RUN_AS_NODE when launching downloaded VSCode under Xvfb. Host tests run
+sequentially as they share profile; explicitly restore source group focus before
+closing its editor. Do not equate native browser adapter with installed VS Code GPU.
 
-VSIX SHA256: 745cc7d400d947ea861a8809d6007b4cb759efc592e221a3789b341dc5d9b31d
+VSIX SHA256: 21c77674d78278daf9c7c0b05654df665301c49d52768300e045c4eec7cb8320

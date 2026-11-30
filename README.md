@@ -44,10 +44,12 @@ The GPU adapter belongs to the VS Code/Electron environment; this extension does
 not launch Chrome or force an NVIDIA adapter.
 
 The preview tab tracks the bound filename. The compact toolbar keeps the renderer
-and Compile/Reset/Restart visible. A **⚙ Preview actions** menu groups STL/PNG
-exports and Open Font. Playback appears directly below the scene for animated models;
-parameter/preset inputs remain above the scene. The actions menu supports keyboard
-activation and Escape, and closes after an action or an outside click. **Ray tracing settings** starts collapsed; expand it for sample/depth
+and Reset view visible. **⚙ Preview actions** contains Compile, Restart, STL/PNG
+exports, Open Font, and a **Presets** submenu. Presets is disabled when the model
+has no presets or the current preview is not compiled successfully. Playback appears directly below the scene for animated models;
+parameter inputs remain above the scene. The actions menu supports keyboard
+activation and Escape, and closes after an action or an outside click. Escape
+closes an expanded Presets submenu first, then the cog menu. **Ray tracing settings** starts collapsed; expand it for sample/depth
 controls and progress. Its disclosure state lasts for the webview session.
 
 Mouse orbit matches the webapp’s direction and sensitivity, scaled to viewport size.

@@ -144,10 +144,10 @@ number. A bundled engine = pinned npm tarball in vendor plus built-in bundles.
   new document binds. Focusing the preview or an unrelated editor MUST retain
   the bound title. The webview MUST NOT repeat the bound filename in its content.
 - **VSC-R016** (MUST) The webview MUST use a compact wrapping toolbar with the
-  backend selector and compile/reset/restart actions, with export/font actions
-  accessible through VSC-R018. Playback
-  controls for positive-duration models and parameter/preset inputs for models
-  with metadata MUST be visible without opening any disclosure. Ray-specific
+  backend selector and reset action; compile/restart/export/font actions
+  are accessible through VSC-R018. Playback controls for positive-duration models
+  and parameter inputs for models with metadata MUST be visible without opening
+  any disclosure. Presets are accessed through VSC-R020. Ray-specific
   sample/depth controls and progress MUST live in a keyboard-operable `Ray tracing
   settings` disclosure, initially collapsed and hidden for raster backends.
   Its open/closed state MUST persist through source recompiles and backend switches
@@ -165,11 +165,11 @@ number. A bundled engine = pinned npm tarball in vendor plus built-in bundles.
   include an isolated continuation fixture and actual rollercoaster-pov.mdg compile
   and seek evidence; samples and engine source MUST NOT be rewritten to avoid syntax.
 
-- **VSC-R018** (MUST) Export STL, Export PNG and Open Font MUST be grouped in a
+- **VSC-R018** (MUST) Compile, Restart, Export STL, Export PNG and Open Font MUST be grouped in a
   cog-triggered `Preview actions` disclosure at the right of the webview toolbar,
   initially closed, without duplicate action buttons outside it. Opening it MUST
   expose normally tabbable buttons; Enter/Space on its trigger MUST toggle it.
-  Escape MUST close it and focus its trigger; clicking outside MUST close it;
+  Escape MUST close it and focus its trigger when no submenu is open; clicking outside MUST close it;
   invoking an enabled action MUST close it and use the existing action protocol.
   Export buttons MUST retain their compiled-state disabled behavior and host token/
   revision/trust guards. The menu MUST remain within the320CSS-pixel viewport.
@@ -178,6 +178,19 @@ number. A bundled engine = pinned npm tarball in vendor plus built-in bundles.
   text, remain visible without hover, and retain its existing play/pause/seek and
   hidden-preview pause behavior. Static models MUST hide the row. At320CSS pixels
   the row MUST remain within the viewport, with no overlap on the scene or actions.
+
+- **VSC-R020** (MUST) The cog menu MUST offer a `Presets` button controlling an
+  indented submenu of current model preset names, without a duplicate preset
+  selector outside the menu. It MUST be disabled when no presets exist or the
+  latest preview is not successfully compiled. Enter/Space or click MUST toggle
+  it; preset buttons MUST be keyboard tabbable. Escape in an open submenu MUST
+  close only that submenu and focus its button; the next Escape closes the cog.
+  Closing the cog by any route or recompiling metadata MUST collapse the submenu.
+  Selecting a preset MUST merge its values with current temporary parameter
+  overrides, use the existing params/revision protocol without editing source,
+  close both menu levels and focus the cog. Source compile or document switch
+  MUST refresh names and reset overrides. Preset labels MUST be treated as text;
+  long names/many entries MUST not overflow the320CSS-pixel viewport.
 
 ## Grammar and Interface
 
@@ -266,13 +279,19 @@ Then its sampled view changes reproducibly
 
 Given a successfully compiled preview
 When Preview actions is expanded with keyboard or pointer
-Then STL, PNG and Open Font are accessible inside the menu
-When Escape, an outside click or an enabled action is used
+Then Compile, Restart, STL, PNG and Open Font are accessible inside the menu
+When Escape with no submenu open, an outside click or an enabled action is used
 Then the menu closes and existing action guards remain effective
 
 Given a model with positive duration
 When the preview is rendered
 Then playback controls are visible directly below the canvas without covering it
+
+Given a parameterized model with named presets
+When the cog Presets submenu is opened and a preset is selected
+Then its values apply through temporary parameter overrides and both menus close
+When a model without presets or an unsuccessful current preview is shown
+Then the Presets entry is disabled
 ```
 
 ## Test Plan
@@ -298,6 +317,7 @@ Then playback controls are visible directly below the canvas without covering it
 | VSC-R017 | test/analysis.test.ts + test/runtime.test.ts + test/browser.mjs + actual rollercoaster compile/seek smoke log |
 | VSC-R018 | test/browser.mjs (menu keyboard/pointer/outside/Escape/actions/disabled exports/narrow viewport) |
 | VSC-R019 | test/browser.mjs (playback placement/static hide/play/pause/seek/narrow viewport) |
+| VSC-R020 | test/browser.mjs (preset submenu keyboard/disable/selection/refresh/override merge/narrow bounds) |
 
 ## Parity Notes
 
@@ -309,6 +329,26 @@ engine workers and a 3D preview instead of Mantra's CLI/debugger/notebook featur
 None for this change. Module resolution remains deferred.
 
 ## Changelog
+
+- 2026-11-30 — Implemented and Verified VSC-R020 and VSC-R016/018 amendments
+  after independent presets_conformance_review (pass). Package/check passes20unit
+  tests and20/20requirements. Native NVIDIA browser verifies moved Compile/Restart,
+  nested Presets keyboard/dismiss/focus behavior, disabled empty/stale states,
+  temporary override merging/source preservation/reset and long-name320px bounds.
+  Standalone VSIX inspection and actual isolated VSCode1.148/SwiftShader host pass.
+
+
+- 2026-11-30 — Approved VSC-R020 and VSC-R016/018 amendments under ADR-0009
+  after independent presets_spec_review and spec-authoring self-review. Preserve
+  parameter override/revision semantics, explicitly test disabled empty/stale menus
+  and nested Escape. Compile/Restart retain their existing command behavior.
+
+
+- 2026-11-30 — Proposed owner-requested Compile/Restart relocation into cog,
+  plus Presets submenu (VSC-R020); amended VSC-R016/018 inventories and preset
+  placement. Use an indented submenu to fit narrow previews, native button keyboard
+  activation, two-level Escape handling and unchanged temporary parameter protocol.
+
 
 - 2026-11-30 — Implemented and Verified VSC-R018..019 and VSC-R016 amendment
   after independent actions_conformance_review (pass). Package/check passes20unit

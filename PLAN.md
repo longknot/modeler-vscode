@@ -64,3 +64,13 @@ Escape (focus trigger) and outside click. Move animation row directly below canv
 before status, preserve static hide and all playback handlers. Browser tests first
 for menu keyboard/dismiss/action/disabled/narrow bounds and playback geometry/seek.
 Run extension package, native GPU browser, isolated host and independent review.
+
+
+## Compile/restart and presets in cog — VSC-R020
+
+Amend016/018 to remove Compile/Restart and preset selector from primary toolbar.
+Move buttons preserving IDs/commands; replace select with disabled-aware Presets
+button and nested preset-name buttons. Preserve temporary override merging and
+revision protocol; close/keyboard/refresh behavior explicit. Test keyboard nesting,
+no-preset/invalid disable, existing compile/restart recovery, override merging and
+reset, long-name320px bounds. Run package, GPU browser, isolated host, conformance.

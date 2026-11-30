@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Move Compile and Restart into the cog menu; add a nested Presets list, disabled
+  when the current model has no available presets.
+
 - Move STL/PNG exports and Open Font into a cog actions menu.
 - Place persistent playback controls directly below the scene.
 

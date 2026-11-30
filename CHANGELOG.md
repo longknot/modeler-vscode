@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Match webapp mouse orbit direction and viewport-relative sensitivity.
+- Add WebGPU ray tracing with sample/depth controls, progress and scene PNG export.
+- Preserve authored light powers and convert studio lighting for ray tracing.
+
 ## 0.1.0
 
 - Initial .mdg language support and coded diagnostics.

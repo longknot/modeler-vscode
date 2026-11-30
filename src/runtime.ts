@@ -4,10 +4,6 @@ import type { RenderBackend } from 'modeler-v2/render';
 import { analyze } from './analysis.js';
 import type { ModelState, RuntimeCommand, RuntimeEvent } from './messages.js';
 import { MAX_FONT_BYTES, MAX_SOURCE_BYTES } from './protocol.js';
-const LIGHTS = [
-  { position: [3, 4, 5] as const, color: [0.9, 0.9, 0.9] as const },
-  { position: [-3, -2, 2] as const, color: [0.5, 0.6, 0.9] as const },
-];
 export class Runtime {
   private view: ModelerView | null = null;
   private source = '';
@@ -30,7 +26,7 @@ export class Runtime {
         this.emit({
           type: 'frame',
           revision: this.revision,
-          frame: { ...frame, lights: frame.lights?.length ? frame.lights : LIGHTS },
+          frame,
         }),
       capturePixels: (width, height) =>
         new Promise<Uint8Array>((resolve, reject) => {

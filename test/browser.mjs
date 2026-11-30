@@ -34,6 +34,18 @@ const faultBuild = await build({
           contents: `
  import * as actual from ${JSON.stringify(resolve('node_modules/modeler-v2/dist/render.js'))};
  export const createWebGPUBackend=actual.createWebGPUBackend;
+ export async function createWebGPUPathTracerBackend(canvas, options){
+  window.__traceOptions=options;
+  if(window.__traceFailure)throw Error('Injected WebGPU unavailable');
+  if(window.__delayTraceFailure)await new Promise((_,reject)=>window.__rejectTrace=()=>reject(Error('Stale startup failure')));
+  const backend=await actual.createWebGPUPathTracerBackend(canvas,options);
+  if(window.__delayTrace){await new Promise(resolve=>window.__releaseTrace=resolve);}
+  return new Proxy(backend,{get(target,key){
+   if(key==='dispose')return ()=>{window.__traceDisposals=(window.__traceDisposals??0)+1;target.dispose();};
+   if(key==='isAvailable')return ()=>!window.__traceLost && target.isAvailable();
+   const value=Reflect.get(target,key);return typeof value==='function'?value.bind(target):value;
+  }});
+ }
  export function createWebGL2Backend(canvas){const backend=actual.createWebGL2Backend(canvas);return new Proxy(backend,{get(target,key){
   if(key==='upload')return buffers=>{if(window.__failRenderer)throw Error('Injected GPU upload failure');return target.upload(buffers);};
   if(key==='capturePixels')return async(w,h)=>{if(window.__holdCaptures)return new Promise(resolve=>{window.__captures.push({resolve,w,h,backend:target});});return target.capturePixels(w,h);};
@@ -98,6 +110,14 @@ await withCleanup(
       if (r.method() !== 'GET') writes++;
     });
     await page.addInitScript(() => {
+      window.__commands = [];
+      const ActualWorker = window.Worker;
+      window.Worker = class extends ActualWorker {
+        postMessage(message, ...rest) {
+          window.__commands.push(message.command);
+          super.postMessage(message, ...rest);
+        }
+      };
       window.__events = [];
       window.__revision = 0;
       window.__source = '';
@@ -159,6 +179,16 @@ await withCleanup(
       );
     };
     await compile(source);
+    // [VSC-R011] Exercise actual pointer capture, CSS dimensions and worker IPC.
+    const box = await page.locator('#scene').boundingBox();
+    await page.mouse.move(box.x + 30, box.y + 30);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 70, box.y + 50);
+    await page.mouse.up();
+    await page.waitForFunction(() => window.__commands.some((c) => c.type === 'orbit'));
+    const orbit = await page.evaluate(() => window.__commands.findLast((c) => c.type === 'orbit'));
+    assert.ok(Math.abs(orbit.dx - 40 / box.width) < 0.001);
+    assert.ok(Math.abs(orbit.dy + 20 / box.height) < 0.001);
     await page.evaluate(() => {
       window.__failRenderer = true;
       window.__compile();
@@ -304,6 +334,98 @@ await withCleanup(
         ) && !document.querySelector('#stl').disabled,
     );
     await page.locator('#scene').screenshot({ path: '/tmp/modeler-vscode-webgpu.png' });
+    // [VSC-R012] [VSC-R013] Actual progressive tracer, controls and scene PNG.
+    await page.evaluate(() => {
+      document.querySelector('#viewport').style.width = '192px';
+    });
+    await page.selectOption('#backend', 'pathtracer');
+    await page.waitForFunction(() => !document.querySelector('#stl').disabled);
+    await page.selectOption('#trace-samples', '16');
+    await page.selectOption('#trace-interactions', '6');
+    await page.waitForFunction(
+      () =>
+        !document.querySelector('#stl').disabled &&
+        document.querySelector('#trace-progress').dataset.complete === 'true' &&
+        document.querySelector('#trace-progress').textContent.includes('16 / 16'),
+    );
+    assert.equal(await page.locator('#trace-controls').isVisible(), true);
+    const options = await page.evaluate(() => window.__traceOptions);
+    assert.equal(options.previewSamples, 16);
+    assert.equal(options.captureSamples, 16);
+    assert.equal(options.maxSurfaceInteractions, 6);
+    await page.evaluate(() => {
+      window.__events = [];
+    });
+    await page.locator('#png').click();
+    await page.waitForFunction(() =>
+      window.__events.some((e) => e.type === 'exportData' && e.format === 'png'),
+    );
+    const rayPng = await page.evaluate(
+      () => window.__events.findLast((e) => e.type === 'exportData').data,
+    );
+    const rayBytes = Buffer.from(rayPng, 'base64');
+    assert.equal(rayBytes.readUInt32BE(16), 128);
+    const rayColors = await page.evaluate(async (data) => {
+      const image = await createImageBitmap(
+        new Blob([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))]),
+      );
+      const canvas = new OffscreenCanvas(128, 128);
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(image, 0, 0);
+      const rgba = ctx.getImageData(0, 0, 128, 128).data;
+      let colored = 0;
+      for (let i = 0; i < rgba.length; i += 4)
+        if (rgba[i] > rgba[i + 2] * 1.2 && rgba[i] > 40) colored++;
+      return colored;
+    }, rayPng);
+    assert.ok(rayColors > 100, `Ray PNG has only ${rayColors} model pixels`);
+    await writeFile('/tmp/modeler-vscode-ray.png', rayBytes);
+    await page.evaluate(() => {
+      window.__traceLost = true;
+    });
+    await page.waitForFunction(() =>
+      document.querySelector('#errors').textContent.includes('device unavailable'),
+    );
+    assert.equal(await page.locator('#png').isDisabled(), true);
+    await page.evaluate(() => {
+      window.__traceLost = false;
+      window.__traceFailure = true;
+    });
+    await page.selectOption('#trace-samples', '64');
+    await page.waitForFunction(() =>
+      document.querySelector('#errors').textContent.includes('Injected WebGPU unavailable'),
+    );
+    assert.equal(await page.locator('#png').isDisabled(), true);
+    // Superseded async creations must dispose without replacing the new renderer.
+    await page.evaluate(() => {
+      window.__traceFailure = false;
+      window.__delayTrace = true;
+    });
+    await page.selectOption('#trace-samples', '16');
+    await page.waitForFunction(() => typeof window.__releaseTrace === 'function');
+    await page.selectOption('#backend', 'webgl2');
+    await page.waitForFunction(() => !document.querySelector('#stl').disabled);
+    const disposals = await page.evaluate(() => window.__traceDisposals);
+    await page.evaluate(() => {
+      window.__releaseTrace();
+      window.__delayTrace = false;
+    });
+    await page.waitForFunction((n) => window.__traceDisposals > n, disposals);
+    assert.equal(await page.locator('#trace-controls').isHidden(), true);
+    assert.equal(await page.locator('#png').isEnabled(), true);
+    await page.evaluate(() => {
+      window.__delayTraceFailure = true;
+    });
+    await page.selectOption('#backend', 'pathtracer');
+    await page.waitForFunction(() => typeof window.__rejectTrace === 'function');
+    await page.selectOption('#backend', 'webgl2');
+    await page.waitForFunction(() => !document.querySelector('#stl').disabled);
+    await page.evaluate(() => {
+      window.__rejectTrace();
+    });
+    await page.waitForTimeout(100);
+    assert.equal(await page.locator('#errors').isHidden(), true);
+    assert.equal(await page.locator('#png').isEnabled(), true);
     await page.evaluate(() => {
       window.__source = '__test_unresponsive_worker__';
       window.__compile();
@@ -325,7 +447,7 @@ await withCleanup(
     assert.equal(writes, 0);
     await context.close();
     console.log(
-      'PASS [VSC-R003] [VSC-R004] [VSC-R005] [VSC-R006] [VSC-R007] [VSC-R008] [VSC-R010] GPU preview/exports/controls/fonts/timeout/recovery; no writes',
+      'PASS [VSC-R003] [VSC-R004] [VSC-R005] [VSC-R006] [VSC-R007] [VSC-R008] [VSC-R010] [VSC-R011] [VSC-R012] [VSC-R013] GPU preview/exports/controls/fonts/timeout/recovery; no writes',
     );
   },
   async () => {

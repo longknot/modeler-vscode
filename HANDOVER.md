@@ -1,75 +1,64 @@
-# Handover — 2026-11-29
+# Handover — 2026-11-30
 
-## Objective and result
+## Objective and completed work
 
-Owner requested a VS Code extension similar in structure to ../mantra-vscode,
-for modeler-v2, in a new Git-initialized modeler-vscode folder, with autonomous
-implementation decisions. Complete first release at /projects/modeler.js/modeler-vscode.
-SPEC-VSC-0001 is Verified after independent specification/conformance review.
-Mantra and legacy modeler sources were read-only references; no engine API changes.
+Owner requested correcting inverted/sensitive mouse rotation and adding ray tracing
+in modeler-vscode. Both are implemented; SPEC-VSC-0001 is Verified. All code changes
+are confined to this wrapper. Legacy modeler, sibling webapp and engine were read-only.
 
-## Delivered
-
-- Native .mdg editing: syntax/comments/brackets/snippets, parse/lower Problems,
-  outline, local definitions, keyword/declaration completion and hover.
-- One document-bound side preview, live or manual compilation, untitled support,
-  stale-reply invalidation and previous-good image retention with export disabled
-  after failures. Closing the document clears binding; preview closure disposes.
-- Terminable5s Node analysis worker. Dedicated browser worker owns the public
-  ModelerView with a backend bridge to WebGL2/default or explicit WebGPU raster.
-  All costly operations/playback have a configurable10s deadline and restart.
-- Camera orbit/zoom/reset, play/pause/seek, temporary parameters/presets, native local
-  TTF/OTF picker bound as local-font, STL/current-pose and scene-only PNG/default1024.
-- CSP/media-only resource roots, trusted-workspace guards, validated IPC, host-owned
-  export tickets/dialogs and URI/version/revision rechecks before writing.
-- Pinned modeler-v2@0.1.0 tarball in vendor, reproducible lockfile, fully bundled
-  runtime, local VSIX, F5 config/tasks, examples, licenses and CI workflow. Build
-  is independent of sibling checkout; explicit sync-engine refreshes the snapshot.
+- Orbit now passes dx/clientWidth and -dy/clientHeight, matching webapp controls,
+  using current CSS dimensions independent of DPR. Only primary left drags apply;
+  release, cancellation and lost capture end dragging.
+- Renderer offers WebGPU · ray tracing via the existing pinned engine API, shadows
+  and progressive sampling, samples16/64/256 (default64), surface interactions1/3/6
+  (default3), progress and scene-only PNG using the selected samples/current camera.
+- Worker forwards original lights. Renderer adapter preserves authored light powers,
+  converts legacy default studio lights to inverse-square powers around bounds center,
+  and uses the webapp studio powers for material scenes without authored lights.
+- Backend switching disposes superseded creations and ignores stale startup errors.
+  Startup/device-loss errors disable exports with explicit recovery. Progress stops
+  on disposal/pagehide. Existing worker/backend/revision capture guards remain.
+- README, changelog, plan, spec and traceability updated. No engine resync required.
 
 ## Evidence
 
-- npm run package:15/15 unit/worker tests, strict typecheck/lint,10/10 requirement
-  coverage with no orphan tags, build and VSIX structural/content inspection pass.
-  Log /tmp/modeler-vscode-package-final2.log. Bundle roughly127KB VSIX/20entries.
-- Actual VSCode1.123.0 under Xvfb/Electron SwiftShader: activation, inferred .mdg
-  language, diagnostics, symbols, completion, definition, actual preview readiness
-  and source-close invalidation. Isolated packaged copy extracted into /tmp with
-  no sibling sources/node_modules also passes. Log
-  /tmp/modeler-vscode-packaged-host-final.log. This is explicitly a software GPU
-  host test, not evidence of NVIDIA within VSCode.
-- Native Chrome158.0.8127.88, NVIDIA/Pascal, fallback=false: actual WebGL2/WebGPU
-  rendering, STL binary structure, scene PNG128x128 with colored pixels, params,
-  seek/play, font glyph holes, error/recovery, GPU-upload-failure latch, old async
-  capture across worker restart/idcollision, deliberately hung worker timeout and
-  restart. No page errors or network writes. /tmp/modeler-vscode-browser-final.log.
-  Inspected /tmp/modeler-vscode-glyph.png; scene/export screenshots in /tmp.
-- Core engine npm run check passes828tests/12optional skips; allbuild/spec/trace
-  checks pass. /tmp/modeler-vscode-engine-check.log. Bundled distribution hash in
-  vendor/ENGINE.md and generated dist/build-info.json identifies the working-tree
-  snapshot (sourceHEADalone does not include earlier verified uncommitted features).
+- Independent spec_review approved the amendment after clarifying authored-light
+  precedence/provenance; independent conformance_review passed without blockers.
+- npm run package passes strict typecheck, lint,17/17unit tests,13/13 requirement
+  coverage without orphan tags, build and VSIX inspection20entries. Log:
+  /tmp/modeler-vscode-package-1130.log. Artifact modeler-vscode-0.1.0.vsix.
+- Native Chrome158.0.8127.88 NVIDIA/Pascal fallback=false GPU browser suite passes
+  including actual pointer IPC deltas, ray sample/depth controls, progressive
+  completion,128x128 PNG with colored model pixels, device loss, startup failure,
+  superseded backend disposal and late startup rejection, plus existing export/
+  fonts/parameters/worker timeout/recovery cases. No page errors or network writes.
+  /tmp/modeler-vscode-browser-1130.log; /tmp/modeler-vscode-ray.png inspected.
+- Actual VSCode1.148.0 activation/language services/preview passes under Xvfb with
+  Electron SwiftShader. /tmp/modeler-vscode-host-1130.log. This is software GPU host
+  evidence; NVIDIA evidence is from the native browser, not VS Code.
+- Isolated VSIX actual host test passes with no sibling sources/node_modules.
+  /tmp/modeler-vscode-packaged-1130.log.
+- Sibling engine npm run check passes869tests/16optional skips, all spec/trace/build
+  checks. /tmp/modeler-vscode-engine-check-1130.log. No engine edits were made.
 
-## Decisions and next action
+## Decisions, next task, open questions
 
-Install modeler-vscode-0.1.0.vsix and evaluate your own models. Read README for
-commands/limits. This release explicitly defers ray tracing, module file resolution
-(imports return MOD-E001), notebooks/debugger, workspace-wide symbols and formatting.
-Font bindings are session-only; restart requires selecting the font again. VSCode
-chooses its own GPU; native test Chrome does not set an installed extension policy.
+Install the rebuilt local VSIX and select Renderer → WebGPU · ray tracing. The
+installed VS Code/Electron runtime must expose WebGPU; the extension does not force
+an adapter. Advanced photon mapping/reflection/cache tuning remains webapp-only.
+Higher sample counts and large PNG captures can take longer; worker deadline remains
+configurable through modeler.compileTimeoutMs. No open blocker for this change.
 
-Follow-up candidates: ray-tracing controls, sandboxed relative module resolution,
-font-resource persistence with consent, richer navigation. No current blocker.
+## Repository state and cautions
 
-## State and cautions
+Separate local repository on main; this significant verified change is committed locally.
+No push or publication. Bundled engine tarball and lockfile unchanged. Existing
+sibling engine work was retained. dist/media JS/VSIX/test editor are ignored.
 
-New separate repository, main branch, initial verified local commit. No remote,
-no pushes and no Marketplace publication. VSIX/dist/test profiles/node_modules are
-ignored; packaged output remains locally available. Core unrelated uncommitted work
-was retained. Build dependencies are local to this new repository.
+Test harness notes: sandbox prevents localhost/tsx IPC, so integration/engine checks
+ran with escalation. Electron host requires ELECTRON_RUN_AS_NODE unset in this
+session. Downloaded test editor1.148 into .vscode-test. Run host tests sequentially
+because they share the test profile. Fonts still require reselection after restart;
+module resolution remains deferred. Never weaken existing export-race regressions.
 
-Review fixed three races: GPU failure overwritten by Ready, old PNG pixels crossing
-worker generations, and manual edits followed by font loads accepting old source.
-Font/parameter operations now get new host revisions and cancel outstanding exports/
-captures. Empty source after font selection reports engine EVAL-E001 instead of
-claiming old geometry is current. Keep these regression witnesses.
-
-VSIX SHA-256: fa05c482f3bc236d095a0a14b98effee8394fb18c77a042875df3062f08906e1
+VSIX SHA-256: 352be32b119f086375efb91fced4fe90fda3fb4ad5115f66ff9f83c703dd0f77

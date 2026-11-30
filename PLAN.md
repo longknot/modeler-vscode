@@ -11,3 +11,17 @@ unchanged. VSC IDs are local to this repository and checked by npm run traceabil
 5. Run check, actual native browser and actual VS Code host tests (010).
 6. Independent conformance review; package/inspect VSIX and record evidence.
 7. Update handover, initialize first verified local commit; no remote/push.
+
+
+## 2026-11-30 — orbit parity and ray tracing
+
+Approved amendment VSC-R011..013 after independent spec_review.
+
+| Requirement | Task | Verification |
+| --- | --- | --- |
+| VSC-R011 | Normalize pointer deltas to current CSS size and invert Y | orbit unit witness + browser IPC deltas |
+| VSC-R012 | Add bundled tracer, sample/depth UI, progress and lifecycle | actual GPU sampling, injected startup/loss and stale creation recovery |
+| VSC-R013 | Move defaults to renderer adapter, preserve authored lights | lighting unit witness + actual ray PNG dimensions/colored pixels |
+
+Run extension and engine full checks, actual host, package inspection, independent
+conformance review, and document evidence in HANDOVER.md.

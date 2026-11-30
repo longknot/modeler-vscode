@@ -36,9 +36,18 @@ trust; language editing remains available in restricted mode.
 
 The native VS Code editor remains the source of truth. The webview contains only
 rendering and model controls. It uses WebGL2 by default, with an explicit WebGPU
-raster option where the VS Code webview supports it. There is no silent fallback.
+raster option and **WebGPU · ray tracing** where the VS Code webview supports
+WebGPU. There is no silent fallback.
 The GPU adapter belongs to the VS Code/Electron environment; this extension does
 not launch Chrome or force an NVIDIA adapter.
+
+Mouse orbit matches the webapp’s direction and sensitivity, scaled to viewport size.
+Ray tracing provides progressive shadows and material reflections. Its controls
+select **16 / 64 / 256 samples** and **1 / 3 / 6 surface interactions** (defaults
+64 and 3); changing them recompiles the preview. The progress indicator reports
+completed samples. PNG uses the selected renderer and sample count; larger exports
+can take longer. If WebGPU is unavailable, select WebGL2. Advanced photon mapping
+and reflection/cache tuning remain webapp features.
 
 Positive-duration models get play/pause and seek controls. Parameters and presets
 come from the engine metadata; changes are temporary preview overrides and do not
@@ -130,7 +139,7 @@ contract, coverage and verification evidence.
 
 This release supports local declarations and standalone `.mdg` documents. Module
 file resolution is deferred: `import` reports `MOD-E001`, rather than reading
-ambient workspace files. Ray tracing, debugger/notebook integration, workspace-wide
+ambient workspace files. Debugger/notebook integration, workspace-wide
 symbol navigation and format-on-save are separate follow-ups. The editor follows
 the engine's actual DSL, rather than importing Mantra's language semantics.
 

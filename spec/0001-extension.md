@@ -4,7 +4,7 @@ title: Modeler v2 VS Code Extension
 status: Verified
 owners: [core]
 created: 2026-11-29
-updated: 2026-11-29
+updated: 2026-11-30
 ---
 
 # Modeler v2 VS Code Extension
@@ -25,8 +25,8 @@ web server, external CLI, browser installation, or runtime sibling checkout.
 
 Language support, live diagnostics, worker-isolated preview, parameters/presets,
 animation, local TTF/OTF fonts, STL and scene-only PNG export. WebGL2 default with
-explicit WebGPU raster choice and availability errors. No automatic WebGPU
-fallback, ray tracing in this first release, debugger, notebook, formatting,
+explicit WebGPU raster and ray tracing choices with availability errors. No automatic WebGPU
+fallback, debugger, notebook, formatting,
 module file resolution, Marketplace publication, or font persistence. Import
 statements report the engine's unresolved-module diagnostic. Desktop/Remote VS
 Code only (not vscode.dev extension-host support). VS Code chooses its renderer
@@ -59,7 +59,8 @@ number. A bundled engine = pinned npm tarball in vendor plus built-in bundles.
   binding and disable actions. Closing a preview MUST dispose owned resources.
 - **VSC-R004** (MUST) A dedicated browser worker MUST own createModeler and all
   parsing/evaluation/geometry/font operations. A render-backend bridge MUST send
-  geometry/frames to the webview's WebGL2 or explicitly selected WebGPU backend.
+  geometry/frames to the webview's WebGL2, explicitly selected WebGPU raster, or
+  WebGPU ray tracing backend.
   Timeout for compilation/font/parameter/seek work and stalled playback
   (default10s, configurable1..60s) or worker failure MUST
   terminate it, disable export and offer restart/recompile. Renderer failures
@@ -101,6 +102,30 @@ number. A bundled engine = pinned npm tarball in vendor plus built-in bundles.
   Platform-specific GPU tests MUST report their actual environment; unavailable
   capabilities MUST not be silently presented as passing. The engine full check
   MUST pass; runtime behavior must reuse its public API.
+
+- **VSC-R011** (MUST) Drag orbit MUST match the webapp: dx / canvas clientWidth
+  and -dy / canvas clientHeight passed to engine orbit, with dimensions at least1.
+  Only the primary left pointer controls orbit; release/cancel/lost capture ends
+  dragging. Resizing MUST use current CSS dimensions, independent of DPR.
+- **VSC-R012** (MUST) Renderer selection MUST offer WebGPU ray tracing using the
+  bundled public createWebGPUPathTracerBackend, shadows and progressive sampling.
+  Ray-only controls MUST offer samples16/64/256 (default64) and surface
+  interactions1/3/6 (default3), applied to preview and PNG capture by recreating
+  the backend and recompiling. Progress MUST show completed/target samples and
+  stop monitoring disposed backends. Missing WebGPU, device loss and startup
+  failure MUST disable exports and show actionable errors without fallback.
+  Superseded asynchronous backend creations MUST be disposed and MUST NOT
+  replace the selected backend or report stale failures.
+- **VSC-R013** (MUST) Ray tracing MUST retain authored lights unchanged, taking precedence over
+  all studio conversion. The worker MUST forward original engine lights;
+  only the renderer adapter injects defaults when no authored lights exist. For
+  geometry without explicit materials, raster preview lights MUST be converted
+  to inverse-square power by multiplying color by pi * squared distance from
+  geometry bounds center, capped to keep absolute color components at most1e6.
+  Material scenes without lights MUST use studio lights with positions/powers
+  [2,3,2]/[50,50,50], [-2.5,-1,1.5]/[30,18,15], [0,-2,-2.5]/[12,15,27].
+  The selected renderer MUST serve scene-only PNG capture with current camera
+  and samples through the existing host authorization and generation guards.
 
 ## Grammar and Interface
 
@@ -150,6 +175,18 @@ Then a valid model or scene-only square image is written there
 Given pathological compilation
 When its deadline expires
 Then editing remains responsive and restart can compile a small scene
+
+Given equal fractional drags in the webapp and extension
+When the primary pointer moves vertically or horizontally
+Then both pass equal orbit deltas with the same vertical sign
+
+Given WebGPU ray tracing is selected
+When a model compiles and sampling completes
+Then progress reaches the selected target and scene PNG export contains the model
+
+Given ray tracing cannot start
+When its startup rejects
+Then exports remain disabled and another renderer can be selected
 ```
 
 ## Test Plan
@@ -166,6 +203,9 @@ Then editing remains responsive and restart can compile a small scene
 | VSC-R008 | test/protocol.test.ts + test/extension-host.ts |
 | VSC-R009 | test/language.test.ts + scripts/inspect-package.mjs |
 | VSC-R010 | scripts/traceability.mjs + actual verification logs |
+| VSC-R011 | test/orbit.test.ts + test/browser.mjs |
+| VSC-R012 | test/browser.mjs (GPU progress, controls, failure and switch recovery) |
+| VSC-R013 | test/lighting.test.ts + test/browser.mjs (ray PNG) |
 
 ## Parity Notes
 
@@ -174,9 +214,31 @@ engine workers and a 3D preview instead of Mantra's CLI/debugger/notebook featur
 
 ## Open Questions
 
-None for this release. Ray tracing and module resolution are follow-up features.
+None for this change. Module resolution remains deferred.
 
 ## Changelog
+
+- 2026-11-30 — Implemented and Verified VSC-R011..013 after independent
+  conformance_review (pass). Extension check/package passes17tests and13/13
+  requirement coverage, VSIX inspection passes. Native Chrome158 NVIDIA/Pascal
+  (fallback=false) verifies pointer deltas, progressive samples/depth, ray PNG,
+  device-loss/startup recovery, superseded success/disposal and stale rejection.
+  Actual VSCode1.148 host passes under Xvfb/SwiftShader; engine full check passes
+  869tests with16optional skips. No engine changes or snapshot refresh needed.
+
+
+- 2026-11-30 — Approved under ADR-0009 after independent spec_review and
+  spec-authoring self-review. Authored-light provenance/precedence clarified;
+  all added behavior has observable acceptance criteria and mapped tests.
+
+
+- 2026-11-30 — Proposed owner-requested orbit parity and WebGPU ray tracing.
+  Added VSC-R011..013; reuse the bundled engine without engine API changes.
+  Test plan: pure orbit/lighting witnesses, actual GPU sampling/capture/control
+  recovery and existing privilege/lifecycle regression suite. Advanced webapp
+  photon/cache/reflection controls are outside this change; ordinary engine
+  material reflections remain enabled.
+
 
 - 2026-11-29 — Drafted bounded first release using owner authorization to make
   implementation decisions. Separate wrapper location follows explicit request.

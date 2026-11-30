@@ -2,10 +2,14 @@ import type { GeometryBuffers, ParamValue } from 'modeler-v2';
 import {
   type RenderBackend,
   type RenderFrame,
+  type WebGPUPathTracerBackend,
   createWebGL2Backend,
   createWebGPUBackend,
+  createWebGPUPathTracerBackend,
 } from 'modeler-v2/render';
+import { previewFrame } from './lighting.js';
 import type { HostMessage, ModelState, RuntimeCommand, RuntimeEvent } from './messages.js';
+import { installOrbit } from './orbit.js';
 declare function acquireVsCodeApi(): { postMessage(message: unknown): void };
 const bridge = acquireVsCodeApi();
 const workerSource = (document.currentScript as HTMLScriptElement).dataset.worker;
@@ -18,6 +22,8 @@ const status = el('status');
 const errors = el('errors');
 let worker: Worker | null = null;
 let renderer: RenderBackend | null = null;
+let tracer: WebGPUPathTracerBackend | null = null;
+let traceTimer: ReturnType<typeof setTimeout> | undefined;
 let revision = 0;
 let operation = 0;
 let timeoutMs = 10000;
@@ -213,7 +219,7 @@ async function onRuntime(event: RuntimeEvent) {
       break;
     case 'frame':
       frame = event.frame;
-      requireRenderer().render(frame);
+      requireRenderer().render(previewFrame(frame, geometry, tracer !== null));
       acceptedFrame = true;
       break;
     case 'compiled': {
@@ -307,39 +313,30 @@ async function onRuntime(event: RuntimeEvent) {
 function resize() {
   const size = Math.max(1, Math.floor(el('viewport').getBoundingClientRect().width));
   renderer?.resize(size, size, Math.min(devicePixelRatio || 1, 2));
-  if (frame) renderer?.render(frame);
+  if (frame) renderer?.render(previewFrame(frame, geometry, tracer !== null));
 }
-function installOrbit(canvas: HTMLCanvasElement) {
-  let last: { x: number; y: number } | null = null;
-  canvas.addEventListener('pointerdown', (e) => {
-    last = { x: e.clientX, y: e.clientY };
-    canvas.setPointerCapture(e.pointerId);
-  });
-  canvas.addEventListener('pointerup', () => {
-    last = null;
-  });
-  canvas.addEventListener('pointercancel', () => {
-    last = null;
-  });
-  canvas.addEventListener('pointermove', (e) => {
-    if (!last) return;
-    const dx = (e.clientX - last.x) * 0.008;
-    const dy = (e.clientY - last.y) * 0.008;
-    last = { x: e.clientX, y: e.clientY };
-    send({ type: 'orbit', revision, dx, dy });
-  });
-  canvas.addEventListener(
-    'wheel',
-    (e) => {
-      e.preventDefault();
-      send({ type: 'zoom', revision, delta: e.deltaY * 0.002 });
-    },
-    { passive: false },
-  );
+function watchTraceProgress(backend: WebGPUPathTracerBackend, generation: number) {
+  const update = () => {
+    if (generation !== backendGeneration) return;
+    if (!backend.isAvailable()) {
+      el('trace-progress').textContent = 'Ray tracing unavailable';
+      fail('Ray tracing device unavailable. Select a renderer to restart.');
+      return;
+    }
+    const progress = backend.getProgress();
+    const complete = progress.samples >= progress.targetSamples;
+    el('trace-progress').textContent =
+      `${complete ? 'Ready' : 'Rendering'} · ${progress.samples} / ${progress.targetSamples} samples`;
+    el('trace-progress').dataset.complete = String(complete);
+    traceTimer = setTimeout(update, 250);
+  };
+  update();
 }
 async function setBackend() {
   const generation = ++backendGeneration;
   enable(false);
+  clearTimeout(traceTimer);
+  tracer = null;
   renderer?.dispose();
   renderer = null;
   resetAcceptance();
@@ -349,22 +346,45 @@ async function setBackend() {
   canvas.tabIndex = 0;
   canvas.setAttribute('aria-label', '3D model preview');
   previous.replaceWith(canvas);
-  installOrbit(canvas);
+  installOrbit(
+    canvas,
+    (dx, dy) => send({ type: 'orbit', revision, dx, dy }),
+    (delta) => send({ type: 'zoom', revision, delta }),
+  );
+  const selected = el<HTMLSelectElement>('backend').value;
+  el('trace-controls').hidden = selected !== 'pathtracer';
+  el('trace-progress').textContent = 'Starting…';
+  el('trace-progress').dataset.complete = 'false';
   try {
-    const selected = el<HTMLSelectElement>('backend').value;
     const backend =
-      selected === 'webgpu' ? await createWebGPUBackend(canvas) : createWebGL2Backend(canvas);
+      selected === 'pathtracer'
+        ? await createWebGPUPathTracerBackend(canvas, {
+            features: ['shadows', 'progressive'],
+            previewSamples: Number(el<HTMLSelectElement>('trace-samples').value),
+            captureSamples: Number(el<HTMLSelectElement>('trace-samples').value),
+            maxSurfaceInteractions: Number(el<HTMLSelectElement>('trace-interactions').value),
+          })
+        : selected === 'webgpu'
+          ? await createWebGPUBackend(canvas)
+          : createWebGL2Backend(canvas);
     if (generation !== backendGeneration) {
       backend.dispose();
       return;
     }
     renderer = backend;
+    if (selected === 'pathtracer') tracer = backend as WebGPUPathTracerBackend;
     resize();
     if (geometry) backend.upload(geometry);
-    if (frame) backend.render(frame);
+    if (frame) backend.render(previewFrame(frame, geometry, tracer !== null));
+    if (tracer) watchTraceProgress(tracer, generation);
     // A fresh compile also confirms the newly selected backend can accept this model.
     if (source) post({ type: 'request', action: 'compile' });
   } catch (error) {
+    if (generation !== backendGeneration) return;
+    renderer?.dispose();
+    renderer = null;
+    tracer = null;
+    clearTimeout(traceTimer);
     fail(
       `${error instanceof Error ? error.message : String(error)} Select an available renderer and compile again.`,
     );
@@ -472,7 +492,8 @@ el<HTMLInputElement>('time').addEventListener('input', (e) => {
   send({ type: 'pause', revision });
   send({ type: 'seek', revision, time: Number((e.currentTarget as HTMLInputElement).value) });
 });
-el('backend').addEventListener('change', () => void setBackend());
+for (const id of ['backend', 'trace-samples', 'trace-interactions'])
+  el(id).addEventListener('change', () => void setBackend());
 new ResizeObserver(() => {
   try {
     resize();
@@ -481,6 +502,8 @@ new ResizeObserver(() => {
   }
 }).observe(el('viewport'));
 window.addEventListener('pagehide', () => {
+  backendGeneration++;
+  clearTimeout(traceTimer);
   worker?.terminate();
   renderer?.dispose();
   for (const t of timers.values()) clearTimeout(t);

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Blend buttons and dropdowns into their panels with borderless transparent styling.
+- Move ray-tracing controls into a symbol-color backend-settings overlay, shared
+  with the parameter panel space.
+
 - Use bundled official Codicons for Parameters, Preview actions, and Play/Pause,
   retaining accessible names and accurate playback state.
 

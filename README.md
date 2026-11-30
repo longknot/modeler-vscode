@@ -55,8 +55,12 @@ Numeric parameters have sliders plus precise number fields; slider changes apply
 on release. Boolean and enum parameters retain checkboxes/dropdowns. The panel
 stays open while changing parameters or presets and closes on source compile. The actions menu supports keyboard
 activation and Escape, and closes after an action or an outside click. Escape
-closes an expanded Presets submenu first, then the cog menu. **Ray tracing settings** starts collapsed; expand it for sample/depth
-controls and progress. Its disclosure state lasts for the webview session.
+closes an expanded Presets submenu first, then the cog menu. **Backend settings** (Codicon `symbol-color`, left of Parameters) opens ray-tracing
+sample/depth controls and progress in the same right-side overlay space. It is
+disabled for raster backends. Panels are mutually exclusive; the backend panel
+stays open while changing its options or recompiling source, and closes when
+switching renderer. Buttons/dropdowns blend into their panels with visible keyboard
+focus outlines.
 
 Mouse orbit matches the webapp’s direction and sensitivity, scaled to viewport size.
 Ray tracing provides progressive shadows and material reflections. Its controls

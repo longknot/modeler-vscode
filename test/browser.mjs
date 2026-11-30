@@ -194,9 +194,11 @@ await withCleanup(
         ),
       ),
     );
+    assert.equal(await page.locator('#backend-settings-toggle').count(), 1);
     for (const selector of [
       '#parameters-toggle .codicon-settings',
       '#actions-toggle .codicon-gear',
+      '#backend-settings-toggle .codicon-symbol-color',
       '#play-icon.codicon-play',
     ]) {
       const glyph = await page.locator(selector).evaluate((node) => ({
@@ -207,6 +209,44 @@ await withCleanup(
       assert.ok(glyph.content !== 'none' && glyph.content !== '""');
     }
     assert.equal(await page.locator('#play').getAttribute('aria-label'), 'Play');
+    // [VSC-R025] Controls blend into each containing panel without losing focus.
+    for (const selector of [
+      '#reset',
+      '#backend',
+      '#parameters-toggle',
+      '#backend-settings-toggle',
+      '#actions-toggle',
+      '#play',
+    ]) {
+      const styles = await page.locator(selector).evaluate((node) => ({
+        border: getComputedStyle(node).borderTopWidth,
+        background: getComputedStyle(node).backgroundColor,
+      }));
+      assert.equal(styles.border, '0px');
+      assert.equal(styles.background, 'rgba(0, 0, 0, 0)');
+    }
+    await page.evaluate(() => {
+      document.documentElement.style.setProperty('--vscode-menu-background', 'rgb(21, 31, 41)');
+      document.documentElement.style.setProperty('--vscode-menu-foreground', 'rgb(221, 231, 241)');
+    });
+    const optionTheme = await page
+      .locator('#backend option')
+      .first()
+      .evaluate((node) => ({
+        background: getComputedStyle(node).backgroundColor,
+        color: getComputedStyle(node).color,
+      }));
+    assert.deepEqual(optionTheme, { background: 'rgb(21, 31, 41)', color: 'rgb(221, 231, 241)' });
+    await page.evaluate(() => {
+      document.documentElement.style.removeProperty('--vscode-menu-background');
+      document.documentElement.style.removeProperty('--vscode-menu-foreground');
+    });
+    await page.locator('#backend').focus();
+    await page.keyboard.press('Tab');
+    assert.equal(
+      await page.locator('#reset').evaluate((node) => getComputedStyle(node).outlineWidth),
+      '2px',
+    );
     const compile = async (text) => {
       await page.evaluate((value) => {
         window.__source = value;
@@ -232,6 +272,7 @@ await withCleanup(
     assert.equal(await page.locator('#animation').isHidden(), true);
     assert.equal(await page.locator('#parameters').isHidden(), true);
     assert.equal(await page.locator('#parameters-toggle').isDisabled(), true);
+    assert.equal(await page.locator('#backend-settings-toggle').isDisabled(), true);
     await page.locator('#actions-toggle').focus();
     await page.keyboard.press('Enter');
     for (const id of ['compile', 'restart', 'stl', 'png', 'font']) {
@@ -717,21 +758,44 @@ await withCleanup(
     });
     await page.selectOption('#backend', 'pathtracer');
     await page.waitForFunction(() => !document.querySelector('#stl').disabled);
-    assert.equal(await page.locator('#trace-controls').isVisible(), true);
+    // [VSC-R024] Backend settings use a default-hidden right-scene overlay.
+    assert.equal(await page.locator('#trace-controls').isHidden(), true);
     assert.equal(await page.locator('#trace-samples').isHidden(), true);
-    const raySummary = page.locator('#trace-controls > summary');
-    await raySummary.focus();
+    const rayToggle = page.locator('#backend-settings-toggle');
+    assert.equal(await rayToggle.isEnabled(), true);
+    const sceneBeforeBackendPanel = await page.locator('#scene').boundingBox();
+    await rayToggle.focus();
     await page.keyboard.press('Enter');
     assert.equal(await page.locator('#trace-samples').isVisible(), true);
+    assert.equal(
+      await page.locator('#trace-samples').evaluate((node) => node === document.activeElement),
+      true,
+    );
+    assert.deepEqual(await page.locator('#scene').boundingBox(), sceneBeforeBackendPanel);
     const optionsBeforeToggle = await page.evaluate(() => window.__traceOptions);
     const disposalsBeforeToggle = await page.evaluate(() => window.__traceDisposals ?? 0);
-    await raySummary.click();
-    assert.equal(await page.locator('#trace-samples').isHidden(), true);
-    await raySummary.click();
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('#trace-controls').isHidden(), true);
+    assert.equal(await rayToggle.evaluate((node) => node === document.activeElement), true);
+    await page.keyboard.press('Space');
+    await page.locator('#backend-settings-close').click();
+    assert.equal(await page.locator('#trace-controls').isHidden(), true);
+    await rayToggle.click();
     assert.equal(await page.evaluate(() => window.__traceDisposals ?? 0), disposalsBeforeToggle);
     assert.deepEqual(await page.evaluate(() => window.__traceOptions), optionsBeforeToggle);
     await page.setViewportSize({ width: 320, height: 900 });
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    const narrowRayPanel = await page.locator('#trace-controls').boundingBox();
+    const narrowRayScene = await page.locator('#scene').boundingBox();
+    assert.ok(
+      narrowRayPanel.x >= narrowRayScene.x &&
+        narrowRayPanel.x + narrowRayPanel.width <= narrowRayScene.x + narrowRayScene.width,
+    );
+    assert.ok(
+      narrowRayPanel.y >= narrowRayScene.y &&
+        narrowRayPanel.y + narrowRayPanel.height <= narrowRayScene.y + narrowRayScene.height,
+    );
+    await page.screenshot({ path: '/tmp/modeler-vscode-backend-overlay.png', fullPage: true });
     await page.setViewportSize({ width: 900, height: 1100 });
     await page.selectOption('#trace-samples', '16');
     await page.selectOption('#trace-interactions', '6');
@@ -746,6 +810,8 @@ await withCleanup(
     assert.equal(options.previewSamples, 16);
     assert.equal(options.captureSamples, 16);
     assert.equal(options.maxSurfaceInteractions, 6);
+    await compile(source);
+    assert.equal(await page.locator('#trace-controls').isVisible(), true);
     // [VSC-R014] Explicit materials exercise worker capability negotiation.
     const materialSource =
       'param float radius = 1 [.1, 2]\nstartshape MAIN\nrule MAIN { MATERIAL { basecolor .9 .7 .2 reflectivity .2 } BALL { s $radius } }';
@@ -755,10 +821,15 @@ await withCleanup(
     );
     assert.ok(advertised.supportedMaterialModels.includes('surface-v1'));
     await page.locator('#parameters-toggle').click();
+    assert.equal(await page.locator('#trace-controls').isHidden(), true);
     assert.equal(await page.locator('input[aria-label="radius"]').isVisible(), true);
     await page.locator('input[aria-label="radius"]').fill('1.25');
     await page.locator('input[aria-label="radius"]').press('Tab');
     await page.waitForFunction(() => !document.querySelector('#stl').disabled);
+    await rayToggle.click();
+    assert.equal(await page.locator('#parameters').isHidden(), true);
+    assert.equal(await page.locator('#trace-controls').isVisible(), true);
+    await page.keyboard.press('Escape');
     await action('restart');
     await page.waitForFunction(() => !document.querySelector('#stl').disabled);
     // Raster backends in the pinned engine do not support explicit materials.
@@ -769,11 +840,12 @@ await withCleanup(
     assert.equal(await page.locator('#png').isDisabled(), true);
     await page.selectOption('#backend', 'pathtracer');
     await page.waitForFunction(() => !document.querySelector('#stl').disabled);
-    assert.equal(await page.locator('#trace-controls').evaluate((node) => node.open), true);
+    assert.equal(await page.locator('#trace-controls').isHidden(), true);
     assert.equal(await page.locator('#trace-samples').inputValue(), '16');
-    await page.locator('#trace-controls > summary').click();
+    await rayToggle.click();
+    await page.locator('#backend-settings-close').click();
     await compile(materialSource);
-    assert.equal(await page.locator('#trace-controls').evaluate((node) => node.open), false);
+    assert.equal(await page.locator('#trace-controls').isHidden(), true);
     await page.screenshot({ path: '/tmp/modeler-vscode-compact-collapsed.png', fullPage: true });
     await page.evaluate(() => {
       window.__events = [];
@@ -814,7 +886,7 @@ await withCleanup(
       window.__traceLost = false;
       window.__traceFailure = true;
     });
-    await page.locator('#trace-controls > summary').click();
+    await rayToggle.click();
     await page.selectOption('#trace-samples', '64');
     await page.waitForFunction(() =>
       document.querySelector('#errors').textContent.includes('Injected WebGPU unavailable'),
@@ -836,6 +908,7 @@ await withCleanup(
     });
     await page.waitForFunction((n) => window.__traceDisposals > n, disposals);
     assert.equal(await page.locator('#trace-controls').isHidden(), true);
+    assert.equal(await rayToggle.isDisabled(), true);
     assert.equal(await page.locator('#png').isEnabled(), true);
     await page.evaluate(() => {
       window.__delayTraceFailure = true;
@@ -871,7 +944,7 @@ await withCleanup(
     assert.equal(writes, 0);
     await context.close();
     console.log(
-      'PASS [VSC-R003] [VSC-R004] [VSC-R005] [VSC-R006] [VSC-R007] [VSC-R008] [VSC-R010] [VSC-R011] [VSC-R012] [VSC-R013] [VSC-R014] [VSC-R015] [VSC-R016] [VSC-R017] [VSC-R018] [VSC-R019] [VSC-R020] [VSC-R021] [VSC-R022] [VSC-R023] GPU preview/exports/controls/fonts/timeout/recovery; no writes',
+      'PASS [VSC-R003] [VSC-R004] [VSC-R005] [VSC-R006] [VSC-R007] [VSC-R008] [VSC-R010] [VSC-R011] [VSC-R012] [VSC-R013] [VSC-R014] [VSC-R015] [VSC-R016] [VSC-R017] [VSC-R018] [VSC-R019] [VSC-R020] [VSC-R021] [VSC-R022] [VSC-R023] [VSC-R024] [VSC-R025] GPU preview/exports/controls/fonts/timeout/recovery; no writes',
     );
   },
   async () => {

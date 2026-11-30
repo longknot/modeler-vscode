@@ -2,7 +2,11 @@
 * { box-sizing: border-box; }
 body { margin:0; padding:8px; font-family:var(--vscode-font-family,system-ui); color:var(--vscode-foreground,#ddd); background:var(--vscode-editor-background,#181b22); }
 nav,section,.trace-fields { display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px; }
-button,select,input { font:inherit; color:inherit; background:var(--vscode-input-background,#292e38); border:1px solid var(--vscode-input-border,#626978); border-radius:3px; padding:3px 6px; }
+button,select,input { font:inherit; color:inherit; border-radius:3px; padding:3px 6px; }
+input { background:var(--vscode-input-background,#292e38); border:1px solid var(--vscode-input-border,#626978); }
+button,select { background:transparent; border:0; }
+select option { background:var(--vscode-menu-background,#292e38); color:var(--vscode-menu-foreground,#ddd); }
+button:hover:enabled,#actions-toggle:hover { background:var(--vscode-toolbar-hoverBackground,#ffffff12); }
 button { cursor:pointer; } button:disabled { opacity:.45; cursor:default; }
 button:focus-visible,select:focus-visible,input:focus-visible,canvas:focus-visible,summary:focus-visible { outline:2px solid var(--vscode-focusBorder,#7abaff); }
 [hidden] { display:none !important; }
@@ -12,11 +16,12 @@ canvas { width:100%; height:100%; display:block; touch-action:none; }
 #time { flex:1; min-width:90px; padding:0; } footer { opacity:.65; margin-top:8px; font-size:.85em; }
 label { display:flex; align-items:center; gap:6px; min-width:0; }
 summary { cursor:pointer; padding:4px 0; font-size:.9em; }
-#trace-controls { margin-bottom:6px; }
-.trace-fields { padding:4px 0; }
-#parameters { position:absolute; z-index:2; top:8px; right:8px; bottom:8px; width:280px; max-width:calc(100% - 16px); overflow:auto; padding:10px; border:1px solid var(--vscode-widget-border,#626978); border-radius:4px; background:var(--vscode-sideBar-background,#252b35); box-shadow:0 4px 16px #0006; }
+.trace-fields { flex-direction:column; align-items:stretch; gap:12px; padding:0; }
+.trace-fields label { display:grid; grid-template-columns:minmax(0,1fr) auto; }
+.trace-fields select { min-width:60px; }
+.scene-panel { position:absolute; z-index:2; top:8px; right:8px; bottom:8px; width:280px; max-width:calc(100% - 16px); overflow:auto; padding:10px; border:1px solid var(--vscode-widget-border,#626978); border-radius:4px; background:var(--vscode-sideBar-background,#252b35); box-shadow:0 4px 16px #0006; }
 .panel-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; position:sticky; top:0; z-index:1; margin-bottom:10px; background:var(--vscode-sideBar-background,#252b35); }
-#parameters-close { line-height:1; }
+#parameters-close,#backend-settings-close { line-height:1; }
 .parameter-control { display:flex; flex-direction:column; gap:6px; min-width:0; }
 #fields { display:flex; flex-direction:column; gap:14px; width:100%; min-width:0; }
 #fields label { justify-content:space-between; }
@@ -28,9 +33,9 @@ nav select { max-width:190px; min-width:0; }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior:auto; } }
 
 #toolbar-tools { display:flex; align-items:center; gap:6px; margin-left:auto; }
-#parameters-toggle { display:flex; align-items:center; justify-content:center; padding:4px; }
+#parameters-toggle,#backend-settings-toggle { display:flex; align-items:center; justify-content:center; padding:4px; }
 #actions-menu { position:relative; }
-#actions-toggle { list-style:none; padding:4px 6px; border:1px solid var(--vscode-input-border,#626978); border-radius:3px; line-height:1; font-size:1.15em; }
+#actions-toggle { list-style:none; padding:4px 6px; border:0; background:transparent; border-radius:3px; line-height:1; font-size:1.15em; }
 #actions-toggle::-webkit-details-marker { display:none; }
 #action-items { position:absolute; z-index:10; top:calc(100% + 4px); right:0; display:grid; grid-template-columns:minmax(0,1fr); gap:4px; width:190px; max-width:calc(100vw - 16px); padding:6px; border:1px solid var(--vscode-menu-border,#626978); border-radius:4px; background:var(--vscode-menu-background,#292e38); box-shadow:0 4px 12px #0006; }
 #action-items button { text-align:left; background:transparent; border-color:transparent; }
@@ -46,4 +51,4 @@ nav select { max-width:190px; min-width:0; }
 #fields input[type="checkbox"] { width:auto; }
 
 #play { display:flex; align-items:center; justify-content:center; min-width:28px; min-height:26px; }
-#parameters-toggle .codicon,#actions-toggle .codicon { vertical-align:middle; }
+#parameters-toggle .codicon,#backend-settings-toggle .codicon,#actions-toggle .codicon { vertical-align:middle; }

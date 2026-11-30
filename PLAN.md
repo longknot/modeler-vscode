@@ -95,3 +95,15 @@ centralize playing boolean/icon/accessible-label updates. Validated iconStatus
 diagnostic exposes actual font readiness to test API without model authority.
 Tests first for lock pin/CSP/diagnostics; inspect exact packaged bytes, real browser
 font/glyph state and play/pause/seek/completion, isolated VS Code font-load witness.
+
+
+## Borderless controls/backend overlay — VSC-R024..025
+
+Amend016 to supersede ray disclosure. Reuse scene-panel positioning for new
+symbol-color toggle/aside; preserve controls on source/settings rebuild but close
+on actual technology changes/document close/parameter opening. Ensure mutual
+exclusion, focus and retry when renderer fails. Buttons/selects/cog transparent and
+borderless at rest, retain hover/focus/disabled states and themed native options.
+Browser tests first: computed styles/focus/options, backend panel keyboard/bounds/
+no-disposal/source-options persistence/renderer changes/exclusion/recovery. Run full
+extension package, native GPU browser, isolated host and independent conformance.

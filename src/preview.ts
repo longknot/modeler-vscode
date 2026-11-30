@@ -33,6 +33,7 @@ let source = '';
 let compiled = false;
 let playing = false;
 let backendGeneration = 0;
+let selectedTechnology = '';
 let workerGeneration = 0;
 let geometry: GeometryBuffers | null = null;
 let frame: RenderFrame | null = null;
@@ -400,6 +401,10 @@ function watchTraceProgress(backend: WebGPUPathTracerBackend, generation: number
   update();
 }
 async function setBackend() {
+  const selected = el<HTMLSelectElement>('backend').value;
+  if (selected !== selectedTechnology || selected !== 'pathtracer') closeBackendSettings();
+  selectedTechnology = selected;
+  el<HTMLButtonElement>('backend-settings-toggle').disabled = selected !== 'pathtracer';
   const generation = ++backendGeneration;
   enable(false);
   clearTimeout(traceTimer);
@@ -418,8 +423,6 @@ async function setBackend() {
     (dx, dy) => send({ type: 'orbit', revision, dx, dy }),
     (delta) => send({ type: 'zoom', revision, delta }),
   );
-  const selected = el<HTMLSelectElement>('backend').value;
-  el('trace-controls').hidden = selected !== 'pathtracer';
   el('trace-progress').textContent = 'Starting…';
   el('trace-progress').dataset.complete = 'false';
   try {
@@ -491,6 +494,7 @@ window.addEventListener('message', (event: MessageEvent<HostMessage>) => {
       ? 'Document closed. Open a Modeler document to preview.'
       : 'Source changed · compile to update';
     if (message.closed) {
+      closeBackendSettings();
       closeParameters();
       el('fields').replaceChildren();
       el<HTMLButtonElement>('parameters-toggle').disabled = true;
@@ -537,6 +541,24 @@ window.addEventListener('message', (event: MessageEvent<HostMessage>) => {
     }
   }
 });
+function closeBackendSettings(focusTrigger = false) {
+  el('trace-controls').hidden = true;
+  el('backend-settings-toggle').setAttribute('aria-expanded', 'false');
+  if (focusTrigger) el('backend-settings-toggle').focus();
+}
+el('backend-settings-toggle').addEventListener('click', () => {
+  if (el<HTMLButtonElement>('backend-settings-toggle').disabled) return;
+  if (!el('trace-controls').hidden) {
+    closeBackendSettings(true);
+    return;
+  }
+  closeActions();
+  closeParameters();
+  el('trace-controls').hidden = false;
+  el('backend-settings-toggle').setAttribute('aria-expanded', 'true');
+  el('trace-samples').focus({ preventScroll: true });
+});
+el('backend-settings-close').addEventListener('click', () => closeBackendSettings(true));
 function closeParameters(focusTrigger = false) {
   el('parameters').hidden = true;
   el('parameters-toggle').setAttribute('aria-expanded', 'false');
@@ -548,6 +570,7 @@ el('parameters-toggle').addEventListener('click', () => {
     return;
   }
   closeActions();
+  closeBackendSettings();
   el('parameters').hidden = false;
   el('parameters-toggle').setAttribute('aria-expanded', 'true');
   (
@@ -589,6 +612,9 @@ document.addEventListener('keydown', (event) => {
     event.preventDefault();
     if (!el('presets').hidden) closePresets(true);
     else closeActions(true);
+  } else if (event.key === 'Escape' && !el('trace-controls').hidden) {
+    event.preventDefault();
+    closeBackendSettings(true);
   } else if (event.key === 'Escape' && !el('parameters').hidden) {
     event.preventDefault();
     closeParameters(true);

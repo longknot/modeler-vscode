@@ -147,11 +147,10 @@ number. A bundled engine = pinned npm tarball in vendor plus built-in bundles.
   backend selector and reset action; compile/restart/export/font actions
   are accessible through VSC-R018. Playback controls for positive-duration models
   MUST remain visible without opening any disclosure. Parameter inputs are
-  accessed through VSC-R021 and Presets through VSC-R020. Ray-specific
-  sample/depth controls and progress MUST live in a keyboard-operable `Ray tracing
-  settings` disclosure, initially collapsed and hidden for raster backends.
-  Its open/closed state MUST persist through source recompiles and backend switches
-  during that webview session; expanding/collapsing MUST NOT recreate the renderer.
+  accessed through VSC-R021 and Presets through VSC-R020. Ray-specific controls and progress MUST be accessed
+  through the backend settings overlay in VSC-R024, replacing the disclosure.
+  Source/settings recompiles MUST preserve its open state; actual renderer changes
+  MUST close it. Opening/closing overlays MUST NOT recreate the renderer.
   The layout MUST avoid horizontal overflow at320CSS pixels. Existing action IDs,
   authorization and renderer/sample/depth behavior MUST remain intact.
 
@@ -234,6 +233,28 @@ number. A bundled engine = pinned npm tarball in vendor plus built-in bundles.
   loads and glyph CSS is active in browser and isolated packaged VS Code preview.
   A validated iconStatus {loaded:boolean} message MAY report font readiness to the
   host test API; it MUST NOT authorize model actions or block compilation on failure.
+
+- **VSC-R024** (MUST) A Codicon `symbol-color` button labelled `Backend settings`
+  MUST appear left of the Parameters/cog pair. It MUST be disabled when the selected
+  backend has no additional settings (currently all raster backends). For WebGPU
+  ray tracing it MUST toggle a default-hidden, scrollable right-side scene overlay
+  titled `Ray tracing settings`, containing the existing samples/interactions/
+  progress controls. It MUST expose aria-controls/aria-expanded, focus the first
+  settings control on opening, and offer Close/Escape returning focus to its toggle
+  after any open cog menu is dismissed. Parameter and backend overlays MUST be
+  mutually exclusive. Source compile and sample/depth changes MUST preserve the
+  backend panel's open state and values; actual renderer selection changes and
+  document closure MUST close it. Failed ray-tracer startup MUST leave the toggle
+  usable for changing settings/retrying. Opening/closing MUST NOT resize the canvas,
+  move playback, orbit the camera or recreate the renderer. Panel MUST fit/scroll
+  inside the scene at320CSS pixels, with no horizontal overflow.
+- **VSC-R025** (MUST) Buttons, comboboxes and the cog trigger MUST have no visible
+  border and transparent rest-state backgrounds so their surrounding toolbar/menu/
+  overlay panel background shows through. Hover/disabled affordances and visible
+  keyboard focus outlines MUST remain. Native select option popups MUST retain
+  readable themed foreground/background colors. Numeric input fields and overlay
+  container borders MAY retain existing styling. All prior control behavior and
+  accessible labels MUST remain unchanged.
 
 ## Grammar and Interface
 
@@ -349,6 +370,16 @@ When icons are displayed
 Then the bundled Codicon font loads locally for settings, gear and playback glyphs
 When playback starts, pauses, seeks or completes
 Then the glyph and accessible Play/Pause name reflect its state
+
+Given WebGPU ray tracing is selected
+When Backend settings is toggled
+Then its existing controls overlay the right of the unchanged scene
+When a parameter panel is opened or a raster renderer is selected
+Then the backend panel closes
+
+Given a themed preview
+When controls are at rest and then keyboard-focused
+Then buttons and comboboxes blend into their panels and the focus outline remains visible
 ```
 
 ## Test Plan
@@ -370,7 +401,7 @@ Then the glyph and accessible Play/Pause name reflect its state
 | VSC-R013 | test/lighting.test.ts + test/browser.mjs (ray PNG) |
 | VSC-R014 | test/runtime.test.ts (capability forwarding/retention/reset) + test/browser.mjs (MATERIAL compile/restart/PNG/backend switching) |
 | VSC-R015 | test/extension-host.ts (native tab switching/close/focus) + test/browser.mjs (no duplicate filename) |
-| VSC-R016 | test/browser.mjs (default collapse, keyboard disclosure, primary controls, narrow layout and state preservation) |
+| VSC-R016 | test/browser.mjs (default-hidden overlay, keyboard access, primary controls, narrow layout and state preservation) |
 | VSC-R017 | test/analysis.test.ts + test/runtime.test.ts + test/browser.mjs + actual rollercoaster compile/seek smoke log |
 | VSC-R018 | test/browser.mjs (menu keyboard/pointer/outside/Escape/actions/disabled exports/narrow viewport) |
 | VSC-R019 | test/browser.mjs (playback placement/static hide/play/pause/seek/narrow viewport) |
@@ -378,6 +409,8 @@ Then the glyph and accessible Play/Pause name reflect its state
 | VSC-R021 | test/browser.mjs (default/toggle/focus/close/persistence/canvas bounds/narrow overlay/no-orbit) |
 | VSC-R022 | test/parameter-ranges.test.ts + test/browser.mjs (bounds/types/sync/commit/preset/source preservation) |
 | VSC-R023 | test/protocol.test.ts + test/language.test.ts + test/browser.mjs + scripts/inspect-package.mjs + isolated VSIX host |
+| VSC-R024 | test/browser.mjs (backend overlay glyph/default/toggle/keyboard/bounds/persistence/exclusion/recovery) |
+| VSC-R025 | test/browser.mjs (computed border/background/focus/theme and existing control regressions) |
 
 ## Parity Notes
 
@@ -389,6 +422,27 @@ engine workers and a 3D preview instead of Mantra's CLI/debugger/notebook featur
 None for this change. Module resolution remains deferred.
 
 ## Changelog
+
+- 2026-11-30 — Implemented and Verified VSC-R024..025/amended016 after
+  independent backend_panel_conformance_review (pass). Package/check passes24unit
+  tests and25/25requirements. Native NVIDIA browser verifies border/background/
+  themed option/focus styles, symbol-color overlay geometry/default/keyboard,
+  source/settings persistence, renderer-change close, mutual exclusion and recovery.
+  Isolated VSCode1.148/SwiftShader host passes; inspected narrow overlay screenshot.
+  Existing renderer/API/authorization behavior and numeric field styling retained.
+
+
+- 2026-11-30 — Approved VSC-R024..025/amended016 under ADR-0009 after
+  independent backend_panel_spec_review and spec-authoring self-review. Existing
+  ray controls/authorization remain; preserve keyboard focus and test source/
+  settings rebuild persistence separately from actual renderer selection changes.
+
+
+- 2026-11-30 — Proposed owner-requested panel-blended borderless controls and
+  symbol-color backend settings overlay (VSC-R024..025), superseding VSC-R016 ray
+  disclosure. Preserve ray controls/state on source/settings recompiles, close on
+  actual renderer changes, and use one right-side overlay at a time.
+
 
 - 2026-11-30 — Implemented and Verified VSC-R023 after independent
   codicons_conformance_review (pass). Package/check passes24unit tests and23/23

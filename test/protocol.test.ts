@@ -46,12 +46,31 @@ test('[VSC-R008] rejects malformed messages and confines CSP to bundled assets',
     script: 'vscode-webview://media/preview.js',
     worker: 'vscode-webview://media/model-worker.js',
     style: 'vscode-webview://media/preview.css',
+    codicons: 'vscode-webview://media/codicon.css',
     cspSource: 'vscode-webview://one',
     nonce: 'abc',
   });
   assert.ok(html.includes("default-src 'none'"));
   assert.ok(html.includes('worker-src blob:'));
+  assert.ok(html.includes('font-src vscode-webview://one;'));
   assert.ok(!html.includes('unsafe-inline'));
   assert.ok(!html.includes('http:'));
   assert.ok(!html.includes('<script>'));
+});
+
+test('[VSC-R023] validates icon font diagnostics without accepting extra privileges', () => {
+  assert.deepEqual(parseWebviewMessage({ type: 'iconStatus', loaded: true }), {
+    type: 'iconStatus',
+    loaded: true,
+  });
+  assert.deepEqual(parseWebviewMessage({ type: 'iconStatus', loaded: false }), {
+    type: 'iconStatus',
+    loaded: false,
+  });
+  for (const input of [
+    { type: 'iconStatus' },
+    { type: 'iconStatus', loaded: 'true' },
+    { type: 'iconStatus', loaded: true, path: '/tmp/font.ttf' },
+  ])
+    assert.equal(parseWebviewMessage(input), null);
 });

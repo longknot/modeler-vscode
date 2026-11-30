@@ -47,8 +47,10 @@ The preview tab tracks the bound filename. The compact toolbar keeps the rendere
 and Reset view visible. **⚙ Preview actions** contains Compile, Restart, STL/PNG
 exports, Open Font, and a **Presets** submenu. Presets is disabled when the model
 has no presets or the current preview is not compiled successfully. Playback appears directly below the scene for animated models;
-**Parameters** (sliders icon left of the cog) opens a stacked overlay at the right
+**Parameters** (Codicon `settings` icon left of the `gear` cog) opens a stacked overlay at the right
 of the scene. It starts hidden; use its close button or Escape to dismiss it.
+The buttons use locally bundled official Codicons, including `play`/`debug-pause`
+for playback, with accessible Play/Pause labels. No remote font download is needed.
 Numeric parameters have sliders plus precise number fields; slider changes apply
 on release. Boolean and enum parameters retain checkboxes/dropdowns. The panel
 stays open while changing parameters or presets and closes on source compile. The actions menu supports keyboard

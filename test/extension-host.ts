@@ -10,7 +10,13 @@ async function waitFor(check: () => boolean | Promise<boolean>, message: string)
 }
 export async function run() {
   const extension = vscode.extensions.getExtension<{
-    getPreviewState: () => { open: boolean; ready: boolean; valid: boolean; uri: string | null };
+    getPreviewState: () => {
+      open: boolean;
+      ready: boolean;
+      codiconsLoaded: boolean;
+      valid: boolean;
+      uri: string | null;
+    };
   }>('longknot.modeler-vscode');
   assert.ok(extension);
   const api = await extension.activate();
@@ -57,6 +63,10 @@ export async function run() {
     'Preview did not become ready',
   );
   await waitFor(() => api.getPreviewState().valid, 'Preview compilation did not succeed');
+  await waitFor(
+    () => api.getPreviewState().codiconsLoaded,
+    'Bundled Codicon font did not load in VS Code webview',
+  );
   // [VSC-R015] Read actual native tabs as the preview follows editor changes.
   const previewTab = () =>
     vscode.window.tabGroups.all
@@ -121,6 +131,6 @@ export async function run() {
   assert.equal(previewTab()?.label, 'Modeler Preview');
   await vscode.commands.executeCommand('workbench.action.closeAllEditors');
   console.log(
-    'PASS [VSC-R001] [VSC-R002] [VSC-R003] [VSC-R008] [VSC-R015] actual VS Code activation/language services/preview',
+    'PASS [VSC-R001] [VSC-R002] [VSC-R003] [VSC-R008] [VSC-R015] [VSC-R023] actual VS Code activation/language services/preview',
   );
 }

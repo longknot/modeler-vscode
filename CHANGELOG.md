@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Use bundled official Codicons for Parameters, Preview actions, and Play/Pause,
+  retaining accessible names and accurate playback state.
+
 - Add a default-hidden parameter overlay, opened by the sliders icon beside the cog.
 - Pair numeric parameters with sliders and precise number fields; apply slider edits on release.
 

@@ -49,6 +49,7 @@ export function activate(context: vscode.ExtensionContext) {
   const timers = new Map<string, ReturnType<typeof setTimeout>>();
   let panel: vscode.WebviewPanel | undefined;
   let ready = false;
+  let codiconsLoaded = false;
   let queuedFont: { uri: string; version: number; name: string; data: string } | undefined;
   let disposed = false;
   const boundDocument = () =>
@@ -176,6 +177,10 @@ export function activate(context: vscode.ExtensionContext) {
   async function receive(raw: unknown) {
     const message = parseWebviewMessage(raw);
     if (!message) return;
+    if (message.type === 'iconStatus') {
+      codiconsLoaded = message.loaded;
+      return;
+    }
     if (message.type === 'ready') {
       ready = true;
       const doc = boundDocument() ?? currentDocument();
@@ -268,6 +273,7 @@ export function activate(context: vscode.ExtensionContext) {
     }
     binding.update(doc.uri.toString(), doc.version);
     ready = false;
+    codiconsLoaded = false;
     const media = vscode.Uri.joinPath(context.extensionUri, 'media');
     panel = vscode.window.createWebviewPanel(
       'modeler.preview',
@@ -280,6 +286,7 @@ export function activate(context: vscode.ExtensionContext) {
       script: webview.asWebviewUri(vscode.Uri.joinPath(media, 'preview.js')).toString(),
       worker: webview.asWebviewUri(vscode.Uri.joinPath(media, 'model-worker.js')).toString(),
       style: webview.asWebviewUri(vscode.Uri.joinPath(media, 'preview.css')).toString(),
+      codicons: webview.asWebviewUri(vscode.Uri.joinPath(media, 'codicon.css')).toString(),
       cspSource: webview.cspSource,
       nonce: randomBytes(24).toString('base64'),
     });
@@ -304,6 +311,7 @@ export function activate(context: vscode.ExtensionContext) {
       () => {
         panel = undefined;
         ready = false;
+        codiconsLoaded = false;
         queuedFont = undefined;
         binding.clear();
         pendingExports.clear();
@@ -496,6 +504,7 @@ export function activate(context: vscode.ExtensionContext) {
       valid: binding.valid,
       open: !!panel,
       ready,
+      codiconsLoaded,
     }),
   };
 }

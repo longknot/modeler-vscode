@@ -85,3 +85,13 @@ int step1/float any. Input syncs locally; change commits once using existing par
 protocol. Preserve keyboard focus through rebuilds when still relevant. Keep bool/enum.
 Pure range-boundary tests and actual browser overlay/focus/slider commit/sync/preset/
 narrow/no-orbit tests first, then package, GPU browser, isolated host, independentreview.
+
+
+## Official Codicons — VSC-R023
+
+Pin official package; copy exact CSS/TTF/CC-BY/MIT licenses in build to packaged
+media. Add local font-src and escaped CSS URI. Replace custom/Unicode icons,
+centralize playing boolean/icon/accessible-label updates. Validated iconStatus
+diagnostic exposes actual font readiness to test API without model authority.
+Tests first for lock pin/CSP/diagnostics; inspect exact packaged bytes, real browser
+font/glyph state and play/pause/seek/completion, isolated VS Code font-load witness.

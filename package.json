@@ -175,6 +175,7 @@
     "@biomejs/biome": "1.9.4",
     "@types/node": "22.10.2",
     "@types/vscode": "1.110.0",
+    "@vscode/codicons": "0.0.46-24",
     "@vscode/test-electron": "2.5.2",
     "@vscode/vsce": "4.1.1",
     "esbuild": "0.27.7",

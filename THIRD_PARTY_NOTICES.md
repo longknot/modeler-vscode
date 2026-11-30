@@ -49,3 +49,12 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
+
+## @vscode/codicons 0.0.46-24
+
+Copyright Microsoft Corporation and contributors. Official Codicon font and CSS
+are redistributed without modification from https://github.com/microsoft/vscode-codicons.
+Icons/content are licensed under Creative Commons Attribution 4.0 International
+(https://creativecommons.org/licenses/by/4.0/); code/CSS is under the MIT License.
+Complete upstream licenses are included as media/codicons-LICENSE.txt and
+media/codicons-LICENSE-CODE.txt.

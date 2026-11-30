@@ -221,6 +221,20 @@ number. A bundled engine = pinned npm tarball in vendor plus built-in bundles.
   focus to the same logical control after a successful metadata rebuild when the
   user has not moved focus elsewhere.
 
+- **VSC-R023** (MUST) Preview parameter/actions toggles MUST use official Codicon
+  `settings` and `gear` glyphs. Playback MUST use Codicon `play` while paused and
+  `debug-pause` while playing, with its accessible name/title `Play`/`Pause` and
+  aria-pressed reflecting that state across all existing playback state transitions.
+  Decorative glyphs MUST be aria-hidden; toggle labels/expanded state MUST remain.
+  The exact @vscode/codicons package version MUST be pinned in dev dependencies
+  and lockfile. Build MUST copy its official CSS/font and license into media,
+  packaged in the VSIX with attribution. Webview URIs MUST load the local CSS/font
+  under a media-only font-src CSP, without remote font/network dependencies or
+  access to VS Code private font paths. Verification MUST prove the actual font
+  loads and glyph CSS is active in browser and isolated packaged VS Code preview.
+  A validated iconStatus {loaded:boolean} message MAY report font readiness to the
+  host test API; it MUST NOT authorize model actions or block compilation on failure.
+
 ## Grammar and Interface
 
 No DSL changes. Extension id longknot.modeler-vscode, language id modeler-mdg.
@@ -329,6 +343,12 @@ When a numeric slider is dragged then released
 Then its number updates during the drag and one temporary parameter update applies on release
 When a preset is selected
 Then the open panel stays open and both numeric controls show the preset values
+
+Given a standalone packaged preview
+When icons are displayed
+Then the bundled Codicon font loads locally for settings, gear and playback glyphs
+When playback starts, pauses, seeks or completes
+Then the glyph and accessible Play/Pause name reflect its state
 ```
 
 ## Test Plan
@@ -357,6 +377,7 @@ Then the open panel stays open and both numeric controls show the preset values
 | VSC-R020 | test/browser.mjs (preset submenu keyboard/disable/selection/refresh/override merge/narrow bounds) |
 | VSC-R021 | test/browser.mjs (default/toggle/focus/close/persistence/canvas bounds/narrow overlay/no-orbit) |
 | VSC-R022 | test/parameter-ranges.test.ts + test/browser.mjs (bounds/types/sync/commit/preset/source preservation) |
+| VSC-R023 | test/protocol.test.ts + test/language.test.ts + test/browser.mjs + scripts/inspect-package.mjs + isolated VSIX host |
 
 ## Parity Notes
 
@@ -368,6 +389,32 @@ engine workers and a 3D preview instead of Mantra's CLI/debugger/notebook featur
 None for this change. Module resolution remains deferred.
 
 ## Changelog
+
+- 2026-11-30 — Implemented and Verified VSC-R023 after independent
+  codicons_conformance_review (pass). Package/check passes24unit tests and23/23
+  requirements; VSIX includes exact upstream font/CSS and both license files.
+  Native NVIDIA browser verifies real font loading/glyph CSS and playback icon/
+  accessible state through play/pause/seek/completion. Isolated VSCode1.148 host
+  explicitly confirms local Codicon font load. Inspected full preview screenshot.
+
+
+- 2026-11-30 — Approved VSC-R023 under ADR-0009 after independent
+  codicons_spec_review and spec-authoring self-review. Added explicit packaged-host
+  font-load diagnostic to satisfy review suggestion without coupling model readiness
+  or authorization to cosmetic font load. Exact official package pin required.
+
+
+- 2026-11-30 — Spec review approved VSC-R023. Clarified before implementation:
+  webview reports validated iconStatus {loaded:boolean} diagnostics so isolated
+  host tests can prove font load; it grants no compile/export authority and font
+  failure does not block the model worker. Expose status only in existing test API.
+
+
+- 2026-11-30 — Proposed owner-requested official Codicons for parameter/actions
+  and playback controls (VSC-R023). Bundle pinned CSS/font/license in media, allow
+  fonts only from existing webview local source, preserve accessible labels/state.
+  Plan package/CSP/unit witnesses and actual font-load/playback GPU browser checks.
+
 
 - 2026-11-30 — Implemented and Verified VSC-R021..022/amended016 after
   independent parameter_panel_conformance_review (pass). Package/check passes22unit

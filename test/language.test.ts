@@ -22,3 +22,12 @@ test('[VSC-R009] bundles a pinned self-contained engine and declares restricted 
   const lock = read('package-lock.json');
   assert.ok(lock.packages['node_modules/modeler-v2'].integrity);
 });
+
+test('[VSC-R023] pins official Codicons in the reproducible development lockfile', () => {
+  const p = read('package.json');
+  const version = p.devDependencies['@vscode/codicons'];
+  assert.match(version ?? '', /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/);
+  const installed = read('package-lock.json').packages['node_modules/@vscode/codicons'];
+  assert.equal(installed.version, version);
+  assert.ok(installed.integrity.startsWith('sha512-'));
+});

@@ -73,6 +73,14 @@ function enable(value: boolean) {
   for (const button of el('presets').querySelectorAll('button')) button.disabled = !value;
   if (!value) closePresets();
 }
+function setPlaying(value: boolean) {
+  playing = value;
+  const label = value ? 'Pause' : 'Play';
+  el('play').setAttribute('aria-label', label);
+  el('play').title = label;
+  el('play').setAttribute('aria-pressed', String(value));
+  el('play-icon').className = `codicon codicon-${value ? 'debug-pause' : 'play'}`;
+}
 function clearHeartbeat() {
   if (heartbeat !== undefined) clearTimeout(heartbeat);
   heartbeat = undefined;
@@ -91,9 +99,9 @@ function stopWorker(message: string) {
   workerGeneration++;
   for (const timer of timers.values()) clearTimeout(timer);
   timers.clear();
-  playing = false;
+  setPlaying(false);
   clearHeartbeat();
-  el('play').textContent = 'Play';
+
   el('font-status').textContent = 'Font bindings cleared. Select the font again after restart.';
   fail(`${message} Use Restart or Compile to try again.`);
 }
@@ -126,7 +134,7 @@ async function startWorker() {
   for (const t of timers.values()) clearTimeout(t);
   timers.clear();
   clearHeartbeat();
-  playing = false;
+  setPlaying(false);
   if (!workerSource) throw Error('Missing bundled model worker');
   const response = await fetch(workerSource);
   if (!response.ok) throw Error('Cannot load bundled model worker');
@@ -316,8 +324,7 @@ async function onRuntime(event: RuntimeEvent) {
       el<HTMLInputElement>('time').value = String(event.time);
       el('clock').textContent = `${event.time.toFixed(2)} / ${event.duration.toFixed(2)}s`;
       if (event.time >= event.duration) {
-        playing = false;
-        el('play').textContent = 'Play';
+        setPlaying(false);
       }
       watchPlayback();
       break;
@@ -464,7 +471,7 @@ window.addEventListener('message', (event: MessageEvent<HostMessage>) => {
     errors.hidden = true;
     resetAcceptance();
     enable(false);
-    playing = false;
+    setPlaying(false);
     clearHeartbeat();
     if (worker) send({ type: 'compile', revision, source });
     else
@@ -478,7 +485,7 @@ window.addEventListener('message', (event: MessageEvent<HostMessage>) => {
     send({ type: 'pause', revision: oldRevision });
     revision = message.revision;
     enable(false);
-    playing = false;
+    setPlaying(false);
     clearHeartbeat();
     status.textContent = message.closed
       ? 'Document closed. Open a Modeler document to preview.'
@@ -493,7 +500,7 @@ window.addEventListener('message', (event: MessageEvent<HostMessage>) => {
     revision = message.revision;
     resetAcceptance();
     enable(false);
-    playing = false;
+    setPlaying(false);
     clearHeartbeat();
     send({ type: 'params', revision, params: message.params });
   } else if (message.type === 'font') {
@@ -501,7 +508,7 @@ window.addEventListener('message', (event: MessageEvent<HostMessage>) => {
     source = message.source;
     resetAcceptance();
     enable(false);
-    playing = false;
+    setPlaying(false);
     clearHeartbeat();
     el('font-status').textContent = `Loading ${message.name}…`;
     const raw = atob(message.data);
@@ -509,17 +516,16 @@ window.addEventListener('message', (event: MessageEvent<HostMessage>) => {
     send({ type: 'font', revision, bytes, source });
   } else if (message.type === 'visibility') {
     if (!message.visible) {
-      playing = false;
+      setPlaying(false);
       clearHeartbeat();
       send({ type: 'pause', revision });
-      el('play').textContent = 'Play';
     }
   } else if (message.type === 'action') {
     if (message.revision !== revision) return;
     if (message.action === 'reset') send({ type: 'reset', revision });
     else if (message.action === 'stl' || message.action === 'png') {
       if (!compiled || !message.token) return;
-      playing = false;
+      setPlaying(false);
       clearHeartbeat();
       send({
         type: 'export',
@@ -599,15 +605,15 @@ el('restart').addEventListener('click', () => {
     .catch((e) => fail(String(e)));
 });
 el('play').addEventListener('click', () => {
-  playing = !playing;
-  el('play').textContent = playing ? 'Pause' : 'Play';
+  setPlaying(!playing);
+
   send({ type: playing ? 'play' : 'pause', revision });
   watchPlayback();
 });
 el<HTMLInputElement>('time').addEventListener('input', (e) => {
-  playing = false;
+  setPlaying(false);
   clearHeartbeat();
-  el('play').textContent = 'Play';
+
   send({ type: 'pause', revision });
   send({ type: 'seek', revision, time: Number((e.currentTarget as HTMLInputElement).value) });
 });
@@ -631,3 +637,13 @@ window.addEventListener('pagehide', () => {
 void Promise.all([startWorker(), setBackend()])
   .then(() => post({ type: 'ready' }))
   .catch((error) => fail(String(error)));
+
+// Font diagnostics are independent of model readiness and grant no host actions.
+void document.fonts.load('16px codicon').then(
+  (faces) =>
+    post({
+      type: 'iconStatus',
+      loaded: faces.length > 0 && faces.every((face) => face.status === 'loaded'),
+    }),
+  () => post({ type: 'iconStatus', loaded: false }),
+);

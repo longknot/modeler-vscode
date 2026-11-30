@@ -1,7 +1,18 @@
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { build, context } from 'esbuild';
 await mkdir('dist', { recursive: true });
+await mkdir('media', { recursive: true });
+await Promise.all(
+  [
+    ['dist/codicon.css', 'codicon.css'],
+    ['dist/codicon.ttf', 'codicon.ttf'],
+    ['LICENSE', 'codicons-LICENSE.txt'],
+    ['LICENSE-CODE', 'codicons-LICENSE-CODE.txt'],
+  ].map(([source, destination]) =>
+    copyFile(`node_modules/@vscode/codicons/${source}`, `media/${destination}`),
+  ),
+);
 const common = {
   bundle: true,
   minify: !process.argv.includes('--watch'),

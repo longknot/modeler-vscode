@@ -5,3 +5,6 @@ media/*.js
 .vscode-test/
 coverage/
 test-results/
+media/codicon.css
+media/codicon.ttf
+media/codicons-LICENSE*.txt

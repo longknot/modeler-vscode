@@ -70,18 +70,30 @@ const server = createServer(async (req, res) => {
           script: `${host}/media/preview.js${req.url.includes('faults') ? '?faults=1' : ''}`,
           worker: `${host}/media/model-worker.js`,
           style: `${host}/media/preview.css`,
+          codicons: `${host}/media/codicon.css`,
           cspSource: host,
           nonce: 'testnonce',
         }),
       );
       return;
     }
-    if (!['/media/preview.js', '/media/model-worker.js', '/media/preview.css'].includes(path)) {
+    if (
+      ![
+        '/media/preview.js',
+        '/media/model-worker.js',
+        '/media/preview.css',
+        '/media/codicon.css',
+        '/media/codicon.ttf',
+      ].includes(path)
+    ) {
       res.writeHead(404);
       res.end();
       return;
     }
-    res.setHeader('Content-Type', path.endsWith('.css') ? 'text/css' : 'text/javascript');
+    res.setHeader(
+      'Content-Type',
+      path.endsWith('.ttf') ? 'font/ttf' : path.endsWith('.css') ? 'text/css' : 'text/javascript',
+    );
     res.end(
       path.endsWith('model-worker.js')
         ? hungFixture
@@ -171,6 +183,30 @@ await withCleanup(
     });
     await page.goto(`http://127.0.0.1:${server.address().port}/?faults=1`);
     await page.waitForFunction(() => window.__events.some((e) => e.type === 'ready'));
+    // [VSC-R023] Real font loading under CSP, beyond merely having icon classes.
+    await page.waitForFunction(() =>
+      window.__events.some((e) => e.type === 'iconStatus' && e.loaded),
+    );
+    assert.ok(
+      await page.evaluate(() =>
+        [...document.fonts].some(
+          (font) => font.family.replaceAll('"', '') === 'codicon' && font.status === 'loaded',
+        ),
+      ),
+    );
+    for (const selector of [
+      '#parameters-toggle .codicon-settings',
+      '#actions-toggle .codicon-gear',
+      '#play-icon.codicon-play',
+    ]) {
+      const glyph = await page.locator(selector).evaluate((node) => ({
+        family: getComputedStyle(node).fontFamily,
+        content: getComputedStyle(node, '::before').content,
+      }));
+      assert.ok(glyph.family.includes('codicon'));
+      assert.ok(glyph.content !== 'none' && glyph.content !== '""');
+    }
+    assert.equal(await page.locator('#play').getAttribute('aria-label'), 'Play');
     const compile = async (text) => {
       await page.evaluate((value) => {
         window.__source = value;
@@ -589,8 +625,27 @@ await withCleanup(
       document.querySelector('#clock').textContent.startsWith('1.00'),
     );
     await page.locator('#play').click();
+    assert.equal(await page.locator('#play').getAttribute('aria-label'), 'Pause');
+    assert.equal(await page.locator('#play').getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.locator('#play-icon.codicon-debug-pause').count(), 1);
     await page.waitForTimeout(80);
     await page.locator('#play').click();
+    assert.equal(await page.locator('#play').getAttribute('aria-label'), 'Play');
+    assert.equal(await page.locator('#play').getAttribute('title'), 'Play');
+    assert.equal(await page.locator('#play-icon.codicon-play').count(), 1);
+    await page.locator('#time').fill('1.95');
+    await page.locator('#time').dispatchEvent('input');
+    await page.waitForFunction(() =>
+      document.querySelector('#clock').textContent.startsWith('1.95'),
+    );
+    await page.locator('#play').click();
+    await page.waitForFunction(
+      () =>
+        document.querySelector('#clock').textContent.startsWith('2.00') &&
+        document.querySelector('#play').getAttribute('aria-label') === 'Play',
+    );
+    assert.equal(await page.locator('#play-icon.codicon-play').count(), 1);
+    await page.screenshot({ path: '/tmp/modeler-vscode-codicons.png', fullPage: true });
     const font = await readFile('test/fixtures/profile.otf');
     await page.evaluate(
       (data) =>
@@ -816,7 +871,7 @@ await withCleanup(
     assert.equal(writes, 0);
     await context.close();
     console.log(
-      'PASS [VSC-R003] [VSC-R004] [VSC-R005] [VSC-R006] [VSC-R007] [VSC-R008] [VSC-R010] [VSC-R011] [VSC-R012] [VSC-R013] [VSC-R014] [VSC-R015] [VSC-R016] [VSC-R017] [VSC-R018] [VSC-R019] [VSC-R020] [VSC-R021] [VSC-R022] GPU preview/exports/controls/fonts/timeout/recovery; no writes',
+      'PASS [VSC-R003] [VSC-R004] [VSC-R005] [VSC-R006] [VSC-R007] [VSC-R008] [VSC-R010] [VSC-R011] [VSC-R012] [VSC-R013] [VSC-R014] [VSC-R015] [VSC-R016] [VSC-R017] [VSC-R018] [VSC-R019] [VSC-R020] [VSC-R021] [VSC-R022] [VSC-R023] GPU preview/exports/controls/fonts/timeout/recovery; no writes',
     );
   },
   async () => {

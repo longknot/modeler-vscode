@@ -68,6 +68,7 @@ function base64(v: unknown): v is string {
 export type WebviewMessage =
   | { type: 'params'; revision: number; params: Params }
   | { type: 'ready' }
+  | { type: 'iconStatus'; loaded: boolean }
   | { type: 'request'; action: 'compile' | 'reset' | 'stl' | 'png' | 'font' }
   | { type: 'compiled'; revision: number; ok: boolean; issues: Issue[] }
   | { type: 'runtimeError'; revision: number; message: string }
@@ -89,6 +90,8 @@ export function parseWebviewMessage(v: unknown): WebviewMessage | null {
     )
   )
     return v as WebviewMessage;
+  if (v.type === 'iconStatus' && keys.length === 2 && typeof v.loaded === 'boolean')
+    return { type: 'iconStatus', loaded: v.loaded };
   if (v.type === 'ready' && keys.length === 1) return { type: 'ready' };
   if (
     v.type === 'request' &&

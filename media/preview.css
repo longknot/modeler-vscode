@@ -44,3 +44,6 @@ nav select { max-width:190px; min-width:0; }
 
 #fields input[type="range"] { width:100%; max-width:none; padding:0; }
 #fields input[type="checkbox"] { width:auto; }
+
+#play { display:flex; align-items:center; justify-content:center; min-width:28px; min-height:26px; }
+#parameters-toggle .codicon,#actions-toggle .codicon { vertical-align:middle; }

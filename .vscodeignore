@@ -13,3 +13,5 @@
 !media/*.js
 !media/*.css
 !examples/**
+!media/codicon.ttf
+!media/codicons-LICENSE*.txt

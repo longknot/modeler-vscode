@@ -430,6 +430,16 @@ None for this change. Module resolution remains deferred.
 
 ## Changelog
 
+- 2026-12-01 — Verified RND-R103 engine refresh: core873pass/18optional skips before
+  pack; native mixed-glass and existing target regressions, actual webapp sample,
+  archive/lock SHA512, extension24unit/25requirements/package/native browser and
+  isolated VSCode host all pass. No wrapper UI/API changes.
+
+- 2026-12-01 — Approved bundled engine refresh under existing VSC-R009/014/017
+  and SPEC0370 RND-R103 after independent core spec review. Permit ordinary glass
+  beside opaque targeted mirror replacement; no new extension controls/API. Refresh
+  through sync-engine only after core checks, then package/browser/host verification.
+
 - 2026-12-01 — Verified SPEC0370 engine refresh: core871pass/17optional skips before
   pack, matching archive/lock integrity; extension24unit/25requirements, native GPU
   glass compile and all regressions, isolated VSCode host and actual sample compile

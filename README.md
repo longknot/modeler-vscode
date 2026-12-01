@@ -178,3 +178,9 @@ ordinary glass paths with targeted opaque mirror replacement; advanced sampling
 controls remain available in the webapp. Shadow rays remain
 opaque: nested media, absorption and refractive caustics are deferred. See the
 workspace sample webapp/public/samples/trace-glass.mdg.
+
+
+In the ray tracing settings overlay, **Suppress Fresnel** is off by default. Enable
+it to remove glass Fresnel reflections and the grazing-angle reflection boost on
+opaque materials. Authored mirror strength and total internal reflection remain.
+The setting applies to preview and PNG export; changing it recompiles the view.

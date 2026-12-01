@@ -2,51 +2,53 @@
 
 ## Objective and result
 
-Bundled verified core SPEC0370 RND-R103: targeted opaque mirror replacement may
-coexist with ordinary smooth-glass tracing. Glass reflection/TIR/transmission
-segments bypass all targeted suppression until a sampled diffuse continuation.
-Glass is excluded from targets and blocks connection rays. Photon/BVH-map glass
-combinations remain rejected, including targets+maps; rough glass remains rejected.
-No wrapper API or UI changes. Advanced target controls remain webapp-only.
+Added default-off **Suppress Fresnel** checkbox in ray tracing settings overlay,
+using new public engine suppressFresnel option (SPEC0370 RND-R104/VSC-R012).
+Glass non-TIR reflection becomes zero; total internal reflection retained. Opaque
+materials retain authored F0 without grazing-angle boost. Smooth/GGX/direct/target/
+photon weights share the setting; Snell/eta²/branch PDFs stay consistent.
+Checkbox recreates/recompiles backend for preview and PNG; selected renderer,
+source, quality options and open backend overlay retained. Checkbox label uses
+existing panel styling with flex row. No privilege/protocol changes.
 
 ## Evidence
 
-- /tmp/glass-targets-sync.log: approved sync-engine script ran full engine check
-  before packing:873pass/18optional skips,223passing files, specs/trace/build pass.
-- /tmp/glass-targets-gpu.log: native Chrome158/NVIDIA/Pascal fallbackfalse production
-  trace tests pass glass transmission/reflection/TIR before/after mirrors, opaque
-  suppression and diffuse reset; registry/admission/K0/repeats/atomic rejection pass.
-- /tmp/glass-targets-refraction-gpu.log: BALL/BOX opaque0/glass252 and ordinary/target
-  camera-prefix/emission/environment captures pass. Existing target GPU suite passes
-  planar123/sphere31/prefix230 (/tmp/glass-targets-mirror-gpu.log). Independent core
-  spec and conformance reviews pass without remaining findings.
-- Webapp build and actual targeted/stochastic glass sample browser test pass;
-  /tmp/glass-targets-web.png visually inspected (low sample noise expected).
-- /tmp/glass-targets-install.log: refreshed same-version archive installed offline
-  using writable /tmp npm cache. Archive/lock SHA512 and installed renderer verified.
-  First install attempt hit read-only default npm cache; corrected cache, no blocker.
-- /tmp/glass-targets-extension-package.log:24unit tests,25/25requirements, all checks,
-  build and standalone VSIX24entry inspection pass.
-- /tmp/glass-targets-extension-browser.log: native NVIDIA actual preview/worker/glass/
-  material/export/control/font/race/recovery regressions pass; no writes.
-- /tmp/glass-targets-extension-host.log: actual isolated VSCode1.148/Xvfb/SwiftShader
+- /tmp/fresnel-sync.log: approved sync-engine ran full core check before packing:
+  875pass/19optional skips,224passing files, specs44/378IDs/trace/build pass.
+- /tmp/fresnel-gpu-final.log: clean exit0 native Chrome158/NVIDIA/Pascal fallbackfalse
+  glass/opaque/GGX/partial/TIR/IOR1 probes, deterministic default/false/true captures,
+  changed glass image and actual photon bake pipeline flag forwarding pass.
+  Initial successful assertions had Windows temporary-profile cleanup failure;
+  exact owned profile guarded retry removed it and full clean rerun passed.
+- Independent core spec and conformance reviews pass without findings. Core spec
+  Verified; details/files in ../modeler-v2/IMPLEMENTATION_STATUS.md.
+- Webapp build and actual checkbox/source/settings/image test pass1case/no skips;
+  /tmp/fresnel-suppressed-web.png visually inspected, expected low-sample noise.
+- /tmp/fresnel-install.log: snapshot installed offline with writable /tmp npm cache.
+  Refreshed tar/lock SHA512 and installed suppressFresnel option verified.
+- /tmp/fresnel-extension-package.log:24unit tests,25/25requirements, all checks/build,
+  standalone VSIX24entry inspection pass.
+- /tmp/fresnel-extension-browser.log: native NVIDIA actual checkbox false/true/false,
+  backend recreation, retained quality/renderer/open overlay, parameter recompilation
+  persistence and PNG export while suppression=true pass, plus previous GPU preview/
+  material/glass/fonts/export/race/recovery/UI regressions; no writes.
+- /tmp/fresnel-extension-host.log: actual isolated VSCode1.148/Xvfb/SwiftShader host
   activation/language/preview/package tests pass without sibling source/node_modules.
-  This is software GPU host evidence, distinct from native NVIDIA browser evidence.
+  Distinct software GPU host evidence, not native NVIDIA proof.
 
 ## Next action, state and cautions
 
-Reload the webapp and select Targeted replacement + stochastic indirect;6–8surface
-interactions recommended for glass. Refreshed modeler-vscode-0.1.0.vsix is ready to
-install/reload for bundled engine update. Existing VSCode controls are unchanged.
-No dedicated refractive caustic estimator, rough transmission, nested/overlapping
-media or absorption; shadow rays remain opaque. No remaining task blockers.
+Install/reload rebuilt modeler-vscode-0.1.0.vsix. Select ray tracing, click symbol-color
+for backend settings, enable Suppress Fresnel. The checkbox also exists in webapp.
+Default off retains normal Fresnel; authored mirror strength and TIR stay enabled.
+Setting is an artistic override and applies to PNG export. Existing photon/BVH-map
+incompatibility with glass, rough/nested glass, absorption and opaque shadows remain.
 
-Extension bundle/lock/docs/handover committed locally; no push or publication.
-Core retains pre-existing extensively dirty/untracked tree, so no unrelated staging
-or core commit. Exact task files/evidence recorded in core IMPLEMENTATION_STATUS.md.
-Preserve compact UI/Codicons/parameter/backend panels and all authorization guards.
+Extension source/tests/bundle/lock/spec/docs/handover committed locally; no push or
+publication. Core pre-existing dirty/untracked tree retained without mixed staging.
+No legacy/control-plane edits. Tests need localhost/socket access; unset
+ELECTRON_RUN_AS_NODE for downloaded VSCode host and serialize host checks. Native
+browser requires NVIDIA; owned temporary profiles must be cleaned without weakening
+harness safeguards.
 
-Tests require local-server/socket access. Unset ELECTRON_RUN_AS_NODE for downloaded
-VSCode host; run host checks sequentially. Native browser requires NVIDIA adapter.
-
-VSIX SHA256: 313d8a08f4e72ac3ccd6730bdef65301c258952d914907c15a5b4c5cd882b069
+VSIX SHA256: 26d8b1ecab5707e413295c6e6f6ee1c5d680bd26f480a4fdce6de6826b5121da

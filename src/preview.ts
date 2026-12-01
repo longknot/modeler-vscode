@@ -433,6 +433,7 @@ async function setBackend() {
             previewSamples: Number(el<HTMLSelectElement>('trace-samples').value),
             captureSamples: Number(el<HTMLSelectElement>('trace-samples').value),
             maxSurfaceInteractions: Number(el<HTMLSelectElement>('trace-interactions').value),
+            suppressFresnel: el<HTMLInputElement>('trace-suppress-fresnel').checked,
           })
         : selected === 'webgpu'
           ? await createWebGPUBackend(canvas)
@@ -643,7 +644,7 @@ el<HTMLInputElement>('time').addEventListener('input', (e) => {
   send({ type: 'pause', revision });
   send({ type: 'seek', revision, time: Number((e.currentTarget as HTMLInputElement).value) });
 });
-for (const id of ['backend', 'trace-samples', 'trace-interactions'])
+for (const id of ['backend', 'trace-samples', 'trace-interactions', 'trace-suppress-fresnel'])
   el(id).addEventListener('change', () => void setBackend());
 new ResizeObserver(() => {
   try {

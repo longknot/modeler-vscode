@@ -783,6 +783,7 @@ await withCleanup(
       true,
     );
     assert.deepEqual(await page.locator('#scene').boundingBox(), sceneBeforeBackendPanel);
+    assert.equal(await page.locator('#trace-suppress-fresnel').isChecked(), false);
     const optionsBeforeToggle = await page.evaluate(() => window.__traceOptions);
     const disposalsBeforeToggle = await page.evaluate(() => window.__traceDisposals ?? 0);
     await page.keyboard.press('Escape');
@@ -821,6 +822,37 @@ await withCleanup(
     assert.equal(options.previewSamples, 16);
     assert.equal(options.captureSamples, 16);
     assert.equal(options.maxSurfaceInteractions, 6);
+    assert.equal(options.suppressFresnel, false);
+    // [VSC-R012] Fresnel suppression recreates the backend and retains the overlay.
+    const beforeFresnelDisposals = await page.evaluate(() => window.__traceDisposals ?? 0);
+    await page.locator('#trace-suppress-fresnel').check();
+    await page.waitForFunction(
+      () =>
+        window.__traceOptions?.suppressFresnel === true &&
+        !document.querySelector('#stl').disabled &&
+        document.querySelector('#trace-progress').dataset.complete === 'true',
+    );
+    assert.ok((await page.evaluate(() => window.__traceDisposals ?? 0)) > beforeFresnelDisposals);
+    assert.equal(await page.locator('#trace-controls').isVisible(), true);
+    assert.equal(await page.locator('#trace-samples').inputValue(), '16');
+    assert.equal(await page.locator('#trace-interactions').inputValue(), '6');
+    assert.equal(await page.locator('#backend').inputValue(), 'pathtracer');
+    await compile(source);
+    assert.equal(await page.locator('#trace-suppress-fresnel').isChecked(), true);
+    await page.evaluate(() => {
+      window.__events = [];
+    });
+    await action('png');
+    await page.waitForFunction(() =>
+      window.__events.some((e) => e.type === 'exportData' && e.format === 'png'),
+    );
+    assert.equal(await page.evaluate(() => window.__traceOptions.suppressFresnel), true);
+    await page.locator('#trace-suppress-fresnel').uncheck();
+    await page.waitForFunction(
+      () =>
+        window.__traceOptions?.suppressFresnel === false &&
+        !document.querySelector('#stl').disabled,
+    );
     await compile(source);
     assert.equal(await page.locator('#trace-controls').isVisible(), true);
     // [VSC-R014] Explicit materials exercise worker capability negotiation.

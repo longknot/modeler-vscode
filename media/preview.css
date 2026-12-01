@@ -52,3 +52,5 @@ nav select { max-width:190px; min-width:0; }
 
 #play { display:flex; align-items:center; justify-content:center; min-width:28px; min-height:26px; }
 #parameters-toggle .codicon,#backend-settings-toggle .codicon,#actions-toggle .codicon { vertical-align:middle; }
+
+.trace-fields .trace-checkbox { display:flex; align-items:center; }

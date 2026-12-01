@@ -110,7 +110,8 @@ number. A bundled engine = pinned npm tarball in vendor plus built-in bundles.
 - **VSC-R012** (MUST) Renderer selection MUST offer WebGPU ray tracing using the
   bundled public createWebGPUPathTracerBackend, shadows and progressive sampling.
   Ray-only controls MUST offer samples16/64/256 (default64) and surface
-  interactions1/3/6 (default3), applied to preview and PNG capture by recreating
+  interactions1/3/6 (default3), plus an unchecked Suppress Fresnel checkbox using
+  public suppressFresnel (SPEC0370 RND-R104), applied to preview and PNG capture by recreating
   the backend and recompiling. Progress MUST show completed/target samples and
   stop monitoring disposed backends. Missing WebGPU, device loss and startup
   failure MUST disable exports and show actionable errors without fallback.
@@ -429,6 +430,16 @@ engine workers and a 3D preview instead of Mantra's CLI/debugger/notebook featur
 None for this change. Module resolution remains deferred.
 
 ## Changelog
+
+- 2026-12-01 — VSC-R012 Fresnel checkbox Verified: core full875pass/19optional skips
+  before sync; clean native GPU math/captures/photon forwarding and actual webapp
+  toggle pass. Extension24unit/25requirements/package/native checkbox+recreation+
+  settings/overlay retention+PNG while true and isolated host pass. False default,
+  tooltip and consistent public engine option retain existing lifecycle guards.
+
+- 2026-12-01 — Approved after independent fresnel_spec_review: VSC-R012 Suppress Fresnel backend-overlay checkbox using
+  SPEC0370 RND-R104 public option. Recreate/recompile, retain overlay/other settings,
+  false default, explain artistic effect and retained TIR; no privilege changes.
 
 - 2026-12-01 — Verified RND-R103 engine refresh: core873pass/18optional skips before
   pack; native mixed-glass and existing target regressions, actual webapp sample,

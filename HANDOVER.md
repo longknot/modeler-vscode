@@ -1,69 +1,50 @@
-# Handover — 2026-11-30
+# Handover — 2026-12-01
 
-## Objective and completed work
+## Objective and result
 
-Owner requested removing visible Renderer label and using Codicon discard for
-Reset view (corrected initial discord spelling). Complete in modeler-vscode.
-VSC-R016/023 amended, independently reviewed and approved under ADR-0009 before
-implementation; independent toolbar_label_conformance_review passes.
+Smooth clear glass milestone complete in core SPEC0370 Verified after independent
+spec/conformance review. Bundled engine refreshed only through approved sync-engine.
+No wrapper API/authorization changes.
 
-- Renderer select now has aria-label/title Renderer, without visible wrapper text.
-- Reset is icon-only official codicon-discard, aria-hidden decorative glyph, retaining
-  aria-label/title Reset view and the same reset request/command/handler.
-- Reset shares existing icon-button alignment/padding. Borderless/theme/hover/focus
-  behavior retained. Existing pinned Codicon assets include discard; no new dependency
-  or font change. No engine/API/protocol changes. SPEC-VSC-0001 is Verified.
+Use MATERIAL {transmission 1 ior 1.5 glossiness 1 metallicity 0}, ray tracing and6
+interactions. Sample: webapp/public/samples/trace-glass.mdg. Exact Fresnel, Snell/TIR,
+entry/exit eta² and analytic BALL/closed outward mesh support in air. Glass reflection
+uses IOR over reflectivity; IOR1..4 supported. Unsupported rough/metallic glass and
+photon/target/normal-map cache combinations reject RND-E006 atomically. Opaque shadow
+rays remain; nested/overlapping media, absorption, rough glass and caustics deferred.
 
 ## Evidence
 
-- Browser regression first reproduced missing discard glyph before implementation.
-  /tmp/modeler-vscode-toolbar-labels-red.log.
-- npm run package:24/24unit tests, strict typecheck/lint,25/25requirements without
-  orphan tags, build and standalone VSIX inspection24entries pass. Exact upstream
-  Codicon font/CSS/license byte checks remain passing.
-  /tmp/modeler-vscode-toolbar-labels-package.log.
-- Native Chrome158.0.8127.88 NVIDIA/Pascal fallback=false browser verifies discard
-  glyph with actual loaded font, zero visible Renderer/Reset view text, retained
-  accessible names/tooltips, decorative aria-hidden and actual worker reset command,
-  plus existing style/overlay/params/presets/material/continuation/playback/export/
-  font/worker/race/failure/recovery suite. No page errors/network writes.
-  /tmp/modeler-vscode-toolbar-labels-browser.log.
-- Inspected updated /tmp/modeler-vscode-codicons.png: compact dropdown and discard
-  icon at upper left, existing tool icons at upper right, parameter overlay intact.
-- Actual isolated VSCode1.148/Xvfb/SwiftShader host confirms Codicon font load and
-  activation/language services/preview/native tab lifecycle without sibling sources
-  or runtime node_modules. /tmp/modeler-vscode-toolbar-labels-packaged.log.
-  Host software GPU evidence is distinct from native NVIDIA browser evidence.
-- Independent conformance review reran24unit tests and verified all final evidence.
-- Engine source/tarball/lockfile unchanged. Last core full check remains869tests
-  passed/16optional skips, all spec/trace/build checks, recorded in
-  /tmp/modeler-vscode-continuation-sync.log.
+- /tmp/refraction-check.log and /tmp/refraction-sync.log:871core tests pass,
+  17optional skips,223passing files, full specs/trace/build pass.
+- /tmp/refraction-gpu.log: native Chrome158.0.8127.89 NVIDIA/Pascal fallbackfalse
+  Fresnel/Snell/inside/critical/IOR1/eta² probes; BALL/BOX opaque0 vs glass252,
+  repeat determinism and atomic rejection pass. Webapp build passes.
+- /tmp/refraction-sample.log: actual sample compile and refreshed archive/lock SRI.
+- /tmp/refraction-extension-package.log:24unit/25requirements, all checks/build and
+  standalone VSIX inspection24entries pass. Exact Codicon assets/licenses retained.
+- /tmp/refraction-extension-browser.log: native NVIDIA actual glass compile through
+  refreshed worker/backend and all previous UI/material/export/race regressions pass,
+  no page errors or network writes.
+- /tmp/refraction-extension-host.log: actual isolated VSCode1.148/Xvfb/SwiftShader
+  activation, language/font/preview/tab lifecycle pass without sibling sources or
+  runtime node_modules. This is software GPU host evidence, distinct from NVIDIA.
 
-## Next action, decisions and open questions
+## Next action, state and cautions
 
-Install rebuilt modeler-vscode-0.1.0.vsix and reload VS Code. No unresolved task
-questions. Hover/select accessibility labels retain control meaning despite less
-visible text.
+Install rebuilt modeler-vscode-0.1.0.vsix and reload. Choose ray tracing/6 interactions
+and open trace-glass. No remaining blockers for this milestone.
 
-Prior features retained: borderless panel-blended controls with focus outlines;
-symbol-color backend overlay disabled for raster, sharing scene space with parameter
-overlay; parameter numeric sliders/exact fields/type/focus guards; gear menu Compile/
-Restart/export/font/Presets; Codicon play/debug-pause with accessible state; playback
-below scene; continuation engine and actual coaster evidence39168triangles/32s;
-source-bound native tab title, material capability bridge, ray lighting, webapp-parity
-orbit and all source/revision/worker/backend/export-generation guards. Advanced ray
-photon/cache controls remain webapp-only; module resolution deferred. Restart clears
-loaded model fonts.
+Verified extension bundle/lock/spec/test/README/handover committed locally; no push or
+publication. Core remains in existing extensively dirty tree (pathtracer already
+untracked before task); no unrelated source staged. Exact changed core files and
+proof recorded in IMPLEMENTATION_STATUS.md. Same-version tar dependency reinstalled
+offline after dropping only old generated installation/lock entry; SRI verified.
 
-## Repo state and cautions
+Prior compact UI/Codicons/panels/sliders/presets, discard reset, continuation support
+and all source/revision/worker/backend/export guards retained. Advanced cache UI
+remains webapp-only; module resolution deferred. Restart clears loaded model fonts.
+Tests need escalation/local server; unset ELECTRON_RUN_AS_NODE for downloaded VSCode
+host and run host checks sequentially.
 
-Separate modeler-vscode repository on main. Verified change committed locally;
-no push/publication. No unrelated sibling work staged/edited. Generated VSIX/dist/
-media JS/Codicon assets/test editor ignored. Dependency pins unchanged.
-
-Sandbox requires escalation for localhost/browser/host integration. Unset
-ELECTRON_RUN_AS_NODE when launching downloaded VSCode under Xvfb. Host tests run
-sequentially as they share profile; explicitly restore source group focus before
-closing its editor. Do not equate browser adapter with installed VS Code GPU.
-
-VSIX SHA256: 6b7792e71e40a9fb1b1cf2860bb2924a5465e3ad23b5ef3be80081e83d7827c4
+VSIX SHA256: 0026291169550a7390ef341ec07dbb4234d7f899a0cb49e96571221d0a210ca4

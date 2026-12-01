@@ -4,7 +4,7 @@ title: Modeler v2 VS Code Extension
 status: Verified
 owners: [core]
 created: 2026-11-29
-updated: 2026-11-30
+updated: 2026-12-01
 ---
 
 # Modeler v2 VS Code Extension
@@ -429,6 +429,18 @@ engine workers and a 3D preview instead of Mantra's CLI/debugger/notebook featur
 None for this change. Module resolution remains deferred.
 
 ## Changelog
+
+- 2026-12-01 — Verified SPEC0370 engine refresh: core871pass/17optional skips before
+  pack, matching archive/lock integrity; extension24unit/25requirements, native GPU
+  glass compile and all regressions, isolated VSCode host and actual sample compile
+  pass. No wrapper API/authorization changes.
+
+
+- 2026-12-01 — Approved engine refresh under existing VSC-R009/014/017 and
+  SPEC-0370 after independent core spec review. Bundle smooth dielectric transport
+  only through sync-engine after full check; add actual glass fixture browser compile
+  witness while preserving all material/renderer/export regression tests.
+
 
 - 2026-11-30 — Implemented and Verified VSC-R016/023 toolbar-label amendment
   after independent toolbar_label_conformance_review (pass). Package/check passes

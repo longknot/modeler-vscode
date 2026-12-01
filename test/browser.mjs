@@ -824,6 +824,14 @@ await withCleanup(
     await compile(source);
     assert.equal(await page.locator('#trace-controls').isVisible(), true);
     // [VSC-R014] Explicit materials exercise worker capability negotiation.
+    // [VSC-R014] Refreshed bundled backend accepts smooth dielectric paths.
+    await compile(
+      'startshape MAIN\ncamerarule C\ncameratarget T\nrule C { FRAME {z 6} }\nrule T { FRAME {} }\nrule MAIN { MATERIAL {glossiness 1 transmission 1 ior 1.5} BALL MATERIAL {glossiness 1 transmission 0 emission 4 0 0} BALL {z -3 s .6} }',
+    );
+    await page.waitForFunction(
+      () => document.querySelector('#trace-progress').dataset.complete === 'true',
+    );
+    assert.equal(await page.locator('#png').isEnabled(), true);
     const materialSource =
       'param float radius = 1 [.1, 2]\nstartshape MAIN\nrule MAIN { MATERIAL { basecolor .9 .7 .2 reflectivity .2 } BALL { s $radius } }';
     await compile(materialSource);

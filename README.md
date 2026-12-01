@@ -167,3 +167,12 @@ the engine's actual DSL, rather than importing Mantra's language semantics.
 ## License
 
 MPL-2.0. See LICENSE and THIRD_PARTY_NOTICES.md for bundled engine/dependency notices.
+
+
+Smooth clear glass uses `MATERIAL { transmission 1 ior 1.5 glossiness 1 metallicity 0 }`.
+Choose WebGPU ray tracing and6 surface interactions (entry and exit each cost one).
+Closed outward-wound objects in air and analytic BALLs are supported; glass IOR1..4.
+Glass reflection follows IOR, overriding reflectivity. Rough/metallic glass and
+photon/target/normal-map cache combinations reject RND-E006. Shadow rays remain
+opaque: nested media, absorption and refractive caustics are deferred. See the
+workspace sample webapp/public/samples/trace-glass.mdg.

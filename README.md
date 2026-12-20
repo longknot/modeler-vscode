@@ -18,6 +18,14 @@ code --install-extension modeler-vscode-0.1.0.vsix
 4. Drag to orbit, scroll to zoom, or use **Reset view**.
 5. Open the **⚙ Preview actions** menu for **Export STL**, **Export PNG**, or **Open font**.
 
+The extension bundles **@longknot/modeler 0.2.3** from npm. This release
+includes the fix for cameras attached to animated paths. The VSIX version is independent
+of the engine version. The editor understands spline keys, inverse
+tracks, both forms of `connect` and pose components such as `rotation(SWING)`.
+Use WebGL2 or WebGPU raster to combine retained and explicitly `dynamic`
+geometry. Ray tracing reports `ANIM-E006` for mixed geometry. The extension
+continues to expose STL and PNG export.
+
 The installed extension includes its engine. It needs no source checkout, npm,
 external CLI, browser executable or local HTTP server. It supports desktop VS
 Code and Remote/WSL extension hosts. Preview, fonts and export require workspace
@@ -44,7 +52,7 @@ The GPU adapter belongs to the VS Code/Electron environment; this extension does
 not launch Chrome or force an NVIDIA adapter.
 
 The preview tab tracks the bound filename. The compact toolbar keeps the renderer
-dropdown and a `discard` Reset view icon visible (both retain labels/tooltips for accessibility). **⚙ Preview actions** contains Compile, Restart, STL/PNG
+dropdown and an icon-only `debug-restart` Reset view icon visible (both retain labels/tooltips for accessibility). **⚙ Preview actions** contains Compile, Restart, STL/PNG
 exports, Open Font, and a **Presets** submenu. Presets is disabled when the model
 has no presets or the current preview is not compiled successfully. Playback appears directly below the scene for animated models;
 **Parameters** (Codicon `settings` icon left of the `gear` cog) opens a stacked overlay at the right
@@ -123,12 +131,15 @@ Press **F5** to launch the Extension Development Host. The launch configuration
 builds first. `npm run watch` rebuilds during development. The VSIX is local only;
 no publishing or repository remote is configured automatically.
 
-The engine is a pinned npm tarball in `vendor/`, with lockfile integrity and
-build SHA-256 recorded in `dist/build-info.json`. Ordinary builds are standalone.
-To deliberately refresh from `../modeler-v2`, run `npm run sync-engine`, then
+The tarball in `vendor/` matches the published npm release byte for byte.
+The lockfile pins its integrity and `dist/build-info.json` records its SHA-256.
+Ordinary builds are standalone.
+To refresh from `../modeler-v2`, first review the engine and set the matching
+`file:vendor/longknot-modeler-X.Y.Z.tgz` pin in package.json. Run `npm run sync-engine`, then
 `npm install` and all checks. `MODELER_ROOT` can select a different engine checkout.
-The sync script validates/builds the engine first. No engine source is copied into
-this extension and no source changes are needed there.
+The sync script validates and builds the engine first. Compare the resulting
+archive with the published tarball and update the version and verified SHA-256
+in `test/language.test.ts` when refreshing the pin.
 
 Verification commands:
 

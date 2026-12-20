@@ -1,0 +1,19 @@
+// Fixed base, retained follower, and a separately rebuilt signal.
+startshape SCENE
+duration 2
+rule DRIVER fps 8 spline {
+  FRAME(0) {x -1}
+  FRAME(2) {x 1}
+}
+rule GUIDE fps 1 spline {
+  FRAME(0) {x -1 rz -35 R 1}
+  FRAME(1) {x 1 rz 35 B 1}
+}
+rule LINK * DRIVER : connect(GUIDE) { FRAME {} }
+rule SCENE {
+  BALL {s .15 R .5 G .5 B .5}
+  ARM {}
+  SIGNAL {y 1.6}
+}
+rule ARM : ~rotation(LINK) { BALL {y 1 s .3 G 1} }
+rule SIGNAL : color(LINK) dynamic { BALL {s .25} }

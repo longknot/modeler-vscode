@@ -206,3 +206,38 @@ test('[VSC-R017] bundled worker chains piece exits and seeks continuation camera
     runtime.dispose();
   }
 });
+
+test('[VSC-R004] [VSC-R014] sends only changed mixed parts over a seek and rechecks support on recompile', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const source = await readFile(new URL('./fixtures/linked-motion.mdg', import.meta.url), 'utf8');
+  const { runtime, events } = setup();
+  try {
+    await runtime.handle({ type: 'compile', revision: 1, source, supportsParts: true });
+    const first = events.find((e) => e.type === 'parts');
+    assert.ok(first?.type === 'parts' && first.parts.length === 2);
+    assert.ok(first.parts.every(Boolean));
+    const frame = events.find((e) => e.type === 'frame');
+    assert.ok(frame?.type === 'frame');
+    await runtime.handle({ type: 'seek', revision: 1, time: 2 });
+    const next = events.filter((e) => e.type === 'parts').at(-1);
+    assert.ok(next?.type === 'parts');
+    assert.equal(next.parts[0], null);
+    assert.ok(next.parts[1]);
+    assert.notDeepEqual(next.parts[1].colors, first.parts[1]?.colors);
+    assert.notDeepEqual(
+      events.filter((e) => e.type === 'frame').at(-1)?.frame.bones,
+      frame.frame.bones,
+    );
+    await runtime.handle({ type: 'params', revision: 2, params: {} });
+    assert.ok(events.some((e) => e.type === 'parts' && e.revision === 2 && e.parts.every(Boolean)));
+    await runtime.handle({ type: 'compile', revision: 3, source });
+    assert.ok(
+      events.some(
+        (e) =>
+          e.type === 'compiled' && e.revision === 3 && !e.ok && e.issues[0]?.code === 'ANIM-E006',
+      ),
+    );
+  } finally {
+    runtime.dispose();
+  }
+});

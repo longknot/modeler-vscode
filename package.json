@@ -169,7 +169,7 @@
     "test:packaged": "node scripts/test-packaged.mjs"
   },
   "dependencies": {
-    "modeler-v2": "file:vendor/modeler-v2-0.1.0.tgz"
+    "@longknot/modeler": "file:vendor/longknot-modeler-0.2.3.tgz"
   },
   "devDependencies": {
     "@biomejs/biome": "1.9.4",

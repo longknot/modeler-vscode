@@ -1,6 +1,11 @@
-import { type FontResource, type ModelerView, createModeler } from 'modeler-v2';
-import { loadFont } from 'modeler-v2/fonts';
-import type { BackendCapabilities, RenderBackend } from 'modeler-v2/render';
+import {
+  type FontResource,
+  type GeometryBuffers,
+  type ModelerView,
+  createModeler,
+} from '@longknot/modeler';
+import { loadFont } from '@longknot/modeler/fonts';
+import type { BackendCapabilities, RenderBackend } from '@longknot/modeler/render';
 import { analyze } from './analysis.js';
 import type { ModelState, RuntimeCommand, RuntimeEvent } from './messages.js';
 import { MAX_FONT_BYTES, MAX_SOURCE_BYTES } from './protocol.js';
@@ -9,6 +14,8 @@ export class Runtime {
   private source = '';
   private revision = 0;
   private valid = false;
+  private supportsParts = false;
+  private previousParts: readonly GeometryBuffers[] = [];
   private capabilities: BackendCapabilities | undefined;
   private fonts: Record<string, FontResource> = Object.create(null);
   private nextCapture = 0;
@@ -19,12 +26,15 @@ export class Runtime {
   constructor(private readonly emit: (event: RuntimeEvent) => void) {}
   private backend(): RenderBackend {
     const capabilities = this.capabilities;
-    return {
+    const backend: RenderBackend = {
       ...(capabilities ? { getCapabilities: () => capabilities } : {}),
       resize() {},
       isAvailable: () => true,
       dispose() {},
-      upload: (buffers) => this.emit({ type: 'geometry', revision: this.revision, buffers }),
+      upload: (buffers) => {
+        this.previousParts = [];
+        this.emit({ type: 'geometry', revision: this.revision, buffers });
+      },
       render: (frame) =>
         this.emit({
           type: 'frame',
@@ -38,6 +48,15 @@ export class Runtime {
           this.emit({ type: 'capture', revision: this.revision, id, width, height });
         }),
     };
+    if (this.supportsParts) {
+      backend.uploadParts = (parts) => {
+        // Structured cloning would give unchanged meshes new identities on every seek.
+        const changes = parts.map((part, i) => (part === this.previousParts[i] ? null : part));
+        this.emit({ type: 'parts', revision: this.revision, parts: changes });
+        this.previousParts = parts;
+      };
+    }
+    return backend;
   }
   private state(): ModelState {
     const view = this.view;
@@ -52,6 +71,7 @@ export class Runtime {
   }
   private compile(source: string, reset: boolean) {
     this.valid = false;
+    this.previousParts = [];
     if (new TextEncoder().encode(source).length > MAX_SOURCE_BYTES)
       throw Error('Source exceeds the 1MiB limit.');
     this.source = source;
@@ -90,6 +110,7 @@ export class Runtime {
       switch (command.type) {
         case 'compile':
           this.capabilities = command.capabilities;
+          this.supportsParts = command.supportsParts === true;
           this.revision = command.revision;
           this.cancelCaptures();
           this.compile(command.source, true);
@@ -198,6 +219,7 @@ export class Runtime {
     this.cancelCaptures();
     this.view?.dispose();
     this.view = null;
+    this.previousParts = [];
     this.fonts = Object.create(null);
   }
 }

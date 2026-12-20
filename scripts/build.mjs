@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto';
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { build, context } from 'esbuild';
+import { archivePath, checkEngine, engineId, engineName } from './engine-pin.mjs';
+checkEngine(JSON.parse(await readFile(`node_modules/${engineName}/package.json`, 'utf8')));
 await mkdir('dist', { recursive: true });
 await mkdir('media', { recursive: true });
 await Promise.all(
@@ -67,8 +69,8 @@ if (process.argv.includes('--watch')) {
 } else {
   for (const config of configs) await build(config);
 }
-const bytes = await readFile('vendor/modeler-v2-0.1.0.tgz');
+const bytes = await readFile(archivePath);
 await writeFile(
   'dist/build-info.json',
-  `${JSON.stringify({ engine: 'modeler-v2@0.1.0', sha256: createHash('sha256').update(bytes).digest('hex') }, null, 2)}\n`,
+  `${JSON.stringify({ engine: engineId, sha256: createHash('sha256').update(bytes).digest('hex') }, null, 2)}\n`,
 );

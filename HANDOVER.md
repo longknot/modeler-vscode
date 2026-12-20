@@ -1,4 +1,77 @@
-# Handover — 2026-12-01
+# Handover — 2026-12-20
+
+## Published engine 0.2.3
+
+The local VSIX remains version 0.1.0 and bundles `@longknot/modeler@0.2.3`.
+The engine includes the attached-camera correction previously supplied by
+a local 0.2.2 build. A fresh registry download matched the archive produced
+by `npm run sync-engine` byte for byte. The lockfile changed only for the
+engine. All 259 installed files matched the tarball. The VSC-R009 test now
+checks the published SHA-256 alongside the lockfile integrity and version.
+
+## Verification
+
+- Engine check passed with 1,147 tests passing and 18 skipped.
+- `npm run package` passed typecheck, lint, all 26 tests, 25/25 requirement
+  coverage, build and inspection of all 24 VSIX entries.
+- `npm run test:browser` passed on native Chrome 159 with NVIDIA Pascal.
+- `npm run test:packaged` passed with VS Code 1.148.0, Xvfb and SwiftShader
+  using the isolated VSIX. Unset ELECTRON_RUN_AS_NODE when launching this host.
+- The unmodified rollercoaster POV sample from playground e547eaf^, Kustvind
+  and Hidden Tide Pool passed analysis, compile, seek to one third duration
+  and return to frame zero with a single mesh upload each. The rollercoaster
+  camera moved and returned to its original pose. Independent review passed.
+- Session logs are in `/tmp/modeler-vscode-023-*.log`.
+- Engine SHA-256 `1746213458b4a1b59965b4904b17f581e00c601834ddf568c97f078bd412875c`
+- VSIX SHA-256 `3a764653160dc0497d6149e1570e1e2ba6cc3709e43e257780e90a73379e97d4`
+
+No extension installation, commit, push or publication. Existing editor and
+preview changes remain in the working tree. This refresh adds no scene
+resource loader. When replacing an existing 0.1.0 installation, use
+`--force` and reload VS Code.
+
+# Previous handover — 2026-12-19
+
+## Extension engine refresh
+
+The extension remains 0.1.0 and bundles a local build of
+`@longknot/modeler@0.2.2`. Both workers and the renderers use the scoped
+package. Editor help covers splines, connections and pose components.
+The worker sends changed geometry parts on mixed raster seeks, preserving
+rigid buffer identities. Ray tracing reports ANIM-E006 for mixed geometry.
+The pre-existing debug-restart Reset view edit is preserved.
+
+The first archive matched npm exactly and failed the existing VSC-R017
+continuation camera seek test. The library now replays single-frame,
+untargeted camera attachments under ANIM-R011. The local archive differs
+from the registry version. Use a new version for a future npm release.
+
+## Verification
+
+- `npm run sync-engine` ran the complete library check with 1,142 tests
+  passing and 18 skipped. Installed files matched the extracted snapshot.
+  The lockfile and VSIX metadata match the archive. Independent spec and
+  conformance reviews passed.
+- `npm run package` passed typecheck, lint, 26 tests, 25/25 requirements,
+  build and inspection of all 24 VSIX entries.
+- `npm run test:browser` passed on Chrome 159 with a native NVIDIA Pascal
+  adapter, including mixed playback, WebGL2/WebGPU switching, progressive
+  tracing, exports and recovery.
+- `npm run test:packaged` passed on VS Code 1.148.0 with Xvfb and SwiftShader
+  using the isolated VSIX. Unset ELECTRON_RUN_AS_NODE when launching this host.
+- The runtime smoke test used the historical rollercoaster-pov.mdg from
+  playground e547eaf^, Kustvind and Hidden Tide Pool. Each passed analysis,
+  compile, seek to one third duration and return to frame zero with one mesh
+  upload. The smoke backend reported 4,096 bone slots. Session evidence is
+  in `/tmp/modeler-vscode-022-{sync,package,browser,host,samples}.log`.
+
+Install the local VSIX with `--force` when replacing the same extension version
+and reload VS Code. No user installation, push or publication performed.
+
+- Engine SHA-256 `9d6df802fba481aa82e5b26129a39191c813a6af8335050dfb93fb795a180679`
+- VSIX SHA-256 `cb6d16e971c9bd6b417f3fb3ee1b1b5e7d1d706a777efa025f086960ebab133a`
+
+# Previous handover — 2026-12-01
 
 ## Objective and result
 

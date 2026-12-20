@@ -1,5 +1,5 @@
-import type { GeometryBuffers, ParamMetadata, Params } from 'modeler-v2';
-import type { BackendCapabilities, RenderFrame } from 'modeler-v2/render';
+import type { GeometryBuffers, ParamMetadata, Params } from '@longknot/modeler';
+import type { BackendCapabilities, RenderFrame } from '@longknot/modeler/render';
 export interface Issue {
   code: string;
   message: string;
@@ -13,7 +13,13 @@ export interface ModelState {
   duration: number;
 }
 export type RuntimeCommand =
-  | { type: 'compile'; revision: number; source: string; capabilities?: BackendCapabilities }
+  | {
+      type: 'compile';
+      revision: number;
+      source: string;
+      capabilities?: BackendCapabilities;
+      supportsParts?: boolean;
+    }
   | { type: 'font'; revision: number; bytes: ArrayBuffer; source: string }
   | { type: 'params'; revision: number; params: Params }
   | { type: 'orbit'; revision: number; dx: number; dy: number }
@@ -23,6 +29,8 @@ export type RuntimeCommand =
   | { type: 'export'; revision: number; format: 'stl' | 'png'; token: string; resolution: number }
   | { type: 'pixels'; revision: number; id: number; pixels: Uint8Array; error?: string };
 export type RuntimeEvent =
+  // A null slot reuses the same immutable buffer from the preceding upload.
+  | { type: 'parts'; revision: number; parts: readonly (GeometryBuffers | null)[] }
   | { type: 'geometry'; revision: number; buffers: GeometryBuffers }
   | { type: 'frame'; revision: number; frame: RenderFrame }
   | { type: 'compiled'; revision: number; ok: boolean; issues: Issue[]; state?: ModelState }

@@ -4,7 +4,7 @@ title: Modeler v2 VS Code Extension
 status: Verified
 owners: [core]
 created: 2026-11-29
-updated: 2026-12-01
+updated: 2026-12-20
 ---
 
 # Modeler v2 VS Code Extension
@@ -42,11 +42,12 @@ number. A bundled engine = pinned npm tarball in vendor plus built-in bundles.
 - **VSC-R001** (MUST) The manifest MUST contribute language modeler-mdg for .mdg,
   TextMate grammar for actual v2 comments/strings/numbers/parameters/declarations/
   commands (including CONTOUR/GLYPHS/MATERIAL), brackets/comments configuration,
-  snippets, commands, menus and documented settings. Old profiles remain valid.
+  snippets, commands, menus and documented settings. Highlight spline,
+  connect, inverse (~), pose component operands and rigid/dynamic controls. Old profiles remain valid.
 - **VSC-R002** (MUST) Language services MUST provide current-buffer parse/lower
   diagnostics with engine codes and source spans when available, declaration
   outline, definitions for local named declarations, keyword/declaration
-  completion and keyword hover. Parsing/lowering MUST run in a terminable Node
+  completion and keyword hover including spline, connect and the five pose components. Parsing/lowering MUST run in a terminable Node
   worker with a5s deadline, never execute arbitrary user code or shell commands, and reject sources
   exceeding 1MiB UTF-8. Close/edit/dispose MUST cancel obsolete analysis; diagnostics
   MUST match the document version. Spanless diagnostics anchor at document start.
@@ -61,6 +62,12 @@ number. A bundled engine = pinned npm tarball in vendor plus built-in bundles.
   parsing/evaluation/geometry/font operations. A render-backend bridge MUST send
   geometry/frames to the webview's WebGL2, explicitly selected WebGPU raster, or
   WebGPU ray tracing backend.
+  For mixed rigid/dynamic geometry the bridge MUST expose uploadParts only
+  when the selected renderer implements it, preserve ordered part identities
+  across seeks on the renderer side. An unchanged slot refers to the previous
+  part at that index in the same revision. A new compile MUST
+  start with complete parts. Unsupported renderers report ANIM-E006.
+  Single uploads and renderer changes MUST NOT replay stale mixed parts.
   Timeout for compilation/font/parameter/seek work and stalled playback
   (default10s, configurable1..60s) or worker failure MUST
   terminate it, disable export and offer restart/recompile. Renderer failures
@@ -89,12 +96,15 @@ number. A bundled engine = pinned npm tarball in vendor plus built-in bundles.
   host message shapes. Workers MUST be single-file blob workers with no runtime
   imports. Preview/font/export require trusted workspaces; grammar/language
   services remain available in restricted mode. No telemetry, shell or server.
-- **VSC-R009** (MUST) Build/package MUST bundle the pinned modeler-v2 distribution
+- **VSC-R009** (MUST) Build/package MUST bundle the pinned `@longknot/modeler` distribution
   and runtime dependencies into an installable VSIX, runnable without sibling
   sources/node_modules. Source remains strict TypeScript ESM; only compiled host
   bundles use CJS required by the chosen VS Code loader. Include licenses,
   developer F5 launch/tasks, reproducible lockfile, README and example .mdg files.
   A documented explicit sync-engine script may refresh the vendored engine.
+  The extension MUST pin the published 0.2.3 distribution, byte-identical to
+  the verified npm tarball. Its installed engine version,
+  lockfile SHA-512 and packaged build-info SHA-256 MUST match the vendor archive.
 - **VSC-R010** (MUST) Verification MUST include tagged unit/worker tests for
   stale/error/limits/protocol/export behavior, actual browser rendering and
   worker compilation/export recovery, actual VS Code extension-host activation/
@@ -146,7 +156,7 @@ number. A bundled engine = pinned npm tarball in vendor plus built-in bundles.
   the bound title. The webview MUST NOT repeat the bound filename in its content.
 - **VSC-R016** (MUST) The webview MUST use a compact wrapping toolbar with the
   backend selector without a visible Renderer label (accessible name/title Renderer),
-  and an icon-only Codicon discard reset action (accessible name/title Reset view);
+  and an icon-only Codicon debug-restart reset action (accessible name/title Reset view);
   compile/restart/export/font actions
   are accessible through VSC-R018. Playback controls for positive-duration models
   MUST remain visible without opening any disclosure. Parameter inputs are
@@ -224,7 +234,7 @@ number. A bundled engine = pinned npm tarball in vendor plus built-in bundles.
   user has not moved focus elsewhere.
 
 - **VSC-R023** (MUST) Preview parameter/actions toggles MUST use official Codicon
-  `settings` and `gear` glyphs; Reset view MUST use Codicon `discard`. Playback MUST use Codicon `play` while paused and
+  `settings` and `gear` glyphs; Reset view MUST use Codicon `debug-restart`. Playback MUST use Codicon `play` while paused and
   `debug-pause` while playing, with its accessible name/title `Play`/`Pause` and
   aria-pressed reflecting that state across all existing playback state transitions.
   Decorative glyphs MUST be aria-hidden; toggle labels/expanded state MUST remain.
@@ -279,7 +289,7 @@ limits. Export pixel capture returns to the worker for existing engine PNG encod
 
 ## IR Mapping
 
-No new IR. Use pinned modeler-v2 public root/language/render/fonts entry points.
+No new IR. Use pinned `@longknot/modeler` public root/language/render/fonts entry points.
 All extension requirements/tests live here; the engine traceability remains intact.
 
 ## Errors and Edge Cases
@@ -290,6 +300,18 @@ untrusted workspace and missing WebGPU must be explicit and recoverable. Initial
 imports return MOD-E001 rather than attempting ambient filesystem access.
 
 ## Acceptance Criteria
+
+Given the published `@longknot/modeler@0.2.3` archive, when the engine
+is refreshed, then the vendored tarball must match its SHA-256
+`1746213458b4a1b59965b4904b17f581e00c601834ddf568c97f078bd412875c`.
+
+Given the vendored 0.2.3 distribution, when a spline-driven connected model
+is analyzed and compiled in the worker, then diagnostics are empty and
+seeking changes its pose. Given mixed geometry, when seeking with a raster
+renderer, then unchanged parts retain identity and changed parts update.
+When the backend lacks uploadParts the same source reports ANIM-E006.
+When the standalone VSIX is inspected, the recorded version and archive
+hash must agree with the installed engine and vendor pin.
 
 ```gherkin
 Given a .mdg document with a colored model
@@ -386,7 +408,7 @@ Then buttons and comboboxes blend into their panels and the focus outline remain
 
 Given the compact toolbar
 When the preview is displayed
-Then the renderer dropdown has no visible Renderer label and Reset view shows a discard glyph
+Then the renderer dropdown has no visible Renderer label and Reset view shows a debug-restart glyph
 And both controls retain their accessible names and tooltips
 ```
 
@@ -430,6 +452,41 @@ engine workers and a 3D preview instead of Mantra's CLI/debugger/notebook featur
 None for this change. Module resolution remains deferred.
 
 ## Changelog
+
+- 2026-12-20 — Implemented and verified the VSC-R009 pin. The archive matches
+  npm byte for byte. All 26 extension tests, the VSC-R017 rollercoaster
+  seek check, native Chrome, VSIX inspection, isolated VS Code activation
+  and independent conformance review passed. See HANDOVER.md for hashes.
+
+- 2026-12-20 — Approved the VSC-R009 amendment under ADR-0009 after
+  independent review and self-review. The npm release contains the camera
+  fix and its digest was confirmed against a fresh registry download.
+
+- 2026-12-20 — Proposed VSC-R009 refresh to the published 0.2.3 engine,
+  which includes the attached-camera correction. Check the registry archive
+  digest in the tagged packaging test and retain VSC-R017 seek coverage.
+  Keep the VSIX version and editor behavior unchanged.
+
+- 2026-12-19 — Implemented and verified the engine refresh. The checked
+  local 0.2.2 distribution passed 26 extension tests, 25/25 requirement
+  coverage, VSIX inspection, Chrome 159 on NVIDIA and an isolated VS Code
+  1.148 host on SwiftShader. Historical rollercoaster seek and independent
+  conformance review passed. See HANDOVER.md for archive fingerprints.
+
+- 2026-12-19 — Amendment Approved under ADR-0009 after independent vscode_review
+  approval and self-review. Preserve renderer identity by index within a revision.
+  Validate against the 0.2.2 local distribution and both installed workers.
+  Retain the local reset icon choice and all accessibility assertions.
+
+- 2026-12-19 — VSC-R009/017 require the checked local 0.2.2 snapshot
+  with the ANIM-R011 camera correction. The registry archive failed the
+  existing continuation seek regression. Record the snapshot hash separately.
+
+- 2026-12-19 — Proposed scoped engine refresh under VSC-R001/002/004/009/014/017.
+  Test language coverage, worker seek and mixed part support, integrity and the
+  standalone package. VSC-R016/023 follow the existing local debug-restart
+  glyph edit, keeping the exact glyph check, label, tooltip and reset action.
+  No change to public commands, host privileges or export formats.
 
 - 2026-12-01 — VSC-R012 Fresnel checkbox Verified: core full875pass/19optional skips
   before sync; clean native GPU math/captures/photon forwarding and actual webapp

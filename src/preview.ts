@@ -1,4 +1,4 @@
-import type { GeometryBuffers, ParamValue } from 'modeler-v2';
+import type { GeometryBuffers, ParamValue } from '@longknot/modeler';
 import {
   type RenderBackend,
   type RenderFrame,
@@ -6,7 +6,7 @@ import {
   createWebGL2Backend,
   createWebGPUBackend,
   createWebGPUPathTracerBackend,
-} from 'modeler-v2/render';
+} from '@longknot/modeler/render';
 import { previewFrame } from './lighting.js';
 import type { HostMessage, ModelState, RuntimeCommand, RuntimeEvent } from './messages.js';
 import { installOrbit } from './orbit.js';
@@ -36,6 +36,7 @@ let backendGeneration = 0;
 let selectedTechnology = '';
 let workerGeneration = 0;
 let geometry: GeometryBuffers | null = null;
+let mixed: { revision: number; parts: GeometryBuffers[] } | null = null;
 let frame: RenderFrame | null = null;
 let values: Record<string, ParamValue> = {};
 let pendingParameterFocus: string | null = null;
@@ -122,11 +123,16 @@ function send(command: RuntimeCommand) {
     setTimeout(() => stopWorker('The model worker exceeded its deadline.'), timeoutMs),
   );
   // The worker bridge must describe the actual renderer for material validation.
-  const capabilities = command.type === 'compile' ? renderer?.getCapabilities?.() : undefined;
-  worker.postMessage({
-    id,
-    command: capabilities ? { ...command, capabilities } : command,
-  });
+  let outgoing = command;
+  if (command.type === 'compile') {
+    const capabilities = renderer?.getCapabilities?.();
+    outgoing = {
+      ...command,
+      ...(capabilities ? { capabilities } : {}),
+      supportsParts: typeof renderer?.uploadParts === 'function',
+    };
+  }
+  worker.postMessage({ id, command: outgoing });
 }
 async function startWorker() {
   const generation = ++workerGeneration;
@@ -281,9 +287,25 @@ function fields(state: ModelState) {
 }
 async function onRuntime(event: RuntimeEvent) {
   switch (event.type) {
+    case 'parts': {
+      const backend = requireRenderer();
+      if (!backend.uploadParts) throw Error('This renderer cannot submit mixed geometry.');
+      const previous = mixed?.revision === event.revision ? mixed.parts : [];
+      const parts = event.parts.map((part, i) => {
+        const buffer = part ?? previous[i];
+        if (!buffer) throw Error('Missing retained geometry. Compile again.');
+        return buffer;
+      });
+      backend.uploadParts(parts);
+      mixed = { revision: event.revision, parts };
+      geometry = null;
+      acceptedGeometry = true;
+      break;
+    }
     case 'geometry':
+      requireRenderer().upload(event.buffers);
       geometry = event.buffers;
-      requireRenderer().upload(geometry);
+      mixed = null;
       acceptedGeometry = true;
       break;
     case 'frame':
@@ -311,8 +333,10 @@ async function onRuntime(event: RuntimeEvent) {
               },
             ]
           : event.issues;
+      const meshes = geometry ? [geometry] : (mixed?.parts ?? []);
+      const triangles = meshes.reduce((count, mesh) => count + mesh.positions.length / 12, 0);
       status.textContent = accepted
-        ? `${geometry ? geometry.positions.length / 12 : 0} triangles · Ready`
+        ? `${triangles} triangles · Ready`
         : event.ok
           ? 'Renderer failed'
           : 'Compilation failed · showing previous image';
@@ -412,6 +436,11 @@ async function setBackend() {
   renderer?.dispose();
   renderer = null;
   resetAcceptance();
+  if (mixed) {
+    // A renderer change requires a fresh capability check and a complete upload.
+    mixed = null;
+    frame = null;
+  }
   const previous = el<HTMLCanvasElement>('scene');
   const canvas = document.createElement('canvas');
   canvas.id = 'scene';

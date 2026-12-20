@@ -1,4 +1,4 @@
-import type { Params } from 'modeler-v2';
+import type { Params } from '@longknot/modeler';
 import type { Issue } from './messages.js';
 export const MAX_SOURCE_BYTES = 1024 * 1024;
 export const MAX_EXPORT_BYTES = 32 * 1024 * 1024;

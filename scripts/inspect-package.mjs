@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFile, readdir } from 'node:fs/promises';
 import { strFromU8, unzipSync } from 'fflate';
+import { archivePath, engineId } from './engine-pin.mjs';
 const manifest = JSON.parse(await readFile('package.json', 'utf8'));
 const vsix = `${manifest.name}-${manifest.version}.vsix`;
 assert.ok((await readdir('.')).includes(vsix));
@@ -31,6 +33,14 @@ for (const [source, target] of [
     await readFile(`node_modules/@vscode/codicons/${source}`),
     `Codicon asset mismatch: ${target}`,
   );
+const info = JSON.parse(strFromU8(archive['extension/dist/build-info.json']));
+assert.equal(info.engine, engineId);
+assert.equal(
+  info.sha256,
+  createHash('sha256')
+    .update(await readFile(archivePath))
+    .digest('hex'),
+);
 const source = strFromU8(archive['extension/dist/extension.cjs']);
 assert.ok(!source.includes('/projects/'));
 assert.ok(!source.includes('../modeler-v2'));

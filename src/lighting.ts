@@ -1,5 +1,5 @@
-import type { GeometryBuffers } from 'modeler-v2';
-import type { RenderFrame } from 'modeler-v2/render';
+import type { GeometryBuffers } from '@longknot/modeler';
+import type { RenderFrame } from '@longknot/modeler/render';
 const LIGHTS = [
   { position: [3, 4, 5] as const, color: [0.9, 0.9, 0.9] as const },
   { position: [-3, -2, 2] as const, color: [0.5, 0.6, 0.9] as const },

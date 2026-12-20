@@ -1,5 +1,5 @@
-import type { Params } from 'modeler-v2';
-import { lex, lowerProgram, parse } from 'modeler-v2/language';
+import type { Params } from '@longknot/modeler';
+import { lex, lowerProgram, parse } from '@longknot/modeler/language';
 import type { Issue } from './messages.js';
 import { MAX_SOURCE_BYTES } from './protocol.js';
 export interface Declaration {

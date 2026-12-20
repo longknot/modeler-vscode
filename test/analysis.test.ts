@@ -43,3 +43,32 @@ test('[VSC-R017] bundled analysis accepts continuation calls/repeats and diagnos
   const bad = analyze('startshape MAIN\nrule MAIN { BALL \\ }');
   assert.equal(bad.issues[0]?.code, 'LANG-E009');
 });
+
+test('[VSC-R001] [VSC-R002] recognizes spline keys, linked poses, inverse and retention controls', async () => {
+  const { KEYWORDS } = await import('../src/catalog.js');
+  const { readFile } = await import('node:fs/promises');
+  const source = await readFile(new URL('./fixtures/linked-motion.mdg', import.meta.url), 'utf8');
+  const result = analyze(source);
+  assert.deepEqual(result.issues, []);
+  assert.ok(result.references.some((r) => r.name === 'GUIDE'));
+  const grammar = await readFile(
+    new URL('../syntaxes/mdg.tmLanguage.json', import.meta.url),
+    'utf8',
+  );
+  for (const name of [
+    'spline',
+    'connect',
+    'position',
+    'rotation',
+    'scale',
+    'color',
+    'weight',
+    'rigid',
+    'dynamic',
+    'rigidchecks',
+  ]) {
+    assert.ok(KEYWORDS[name], name);
+    assert.ok(grammar.includes(name), name);
+  }
+  assert.ok(grammar.includes('~'));
+});

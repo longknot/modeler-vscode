@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { GeometryBuffers } from 'modeler-v2';
+import type { GeometryBuffers } from '@longknot/modeler';
 import { previewFrame } from '../src/lighting.js';
 const frame = { viewProjection: new Float32Array(16) };
 const geometry = (materialIds?: Uint32Array) =>

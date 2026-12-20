@@ -2,7 +2,12 @@
 
 ## Unreleased
 
-- Hide the visible Renderer label and use Codicon discard for Reset view, retaining accessible labels and tooltips.
+- Bundle @longknot/modeler 0.2.3 from npm. This release fixes seeking for
+  cameras attached to animated tracks. Add editor help for
+  splines, connections and pose components. Reuse unchanged rigid parts during
+  mixed rigid/dynamic playback on WebGL2 and WebGPU raster.
+
+- Hide the visible Renderer label and use Codicon debug-restart for Reset view, retaining accessible labels and tooltips.
 
 - Blend buttons and dropdowns into their panels with borderless transparent styling.
 - Move ray-tracing controls into a symbol-color backend-settings overlay, shared

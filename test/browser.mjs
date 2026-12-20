@@ -26,13 +26,13 @@ const faultBuild = await build({
     {
       name: 'test-render-faults',
       setup(api) {
-        api.onResolve({ filter: /^modeler-v2\/render$/ }, () => ({
+        api.onResolve({ filter: /^@longknot\/modeler\/render$/ }, () => ({
           path: 'renderer',
           namespace: 'test-renderer',
         }));
         api.onLoad({ filter: /.*/, namespace: 'test-renderer' }, () => ({
           contents: `
- import * as actual from ${JSON.stringify(resolve('node_modules/modeler-v2/dist/render.js'))};
+ import * as actual from ${JSON.stringify(resolve('node_modules/@longknot/modeler/dist/render.js'))};
  export const createWebGPUBackend=actual.createWebGPUBackend;
  export async function createWebGPUPathTracerBackend(canvas, options){
   window.__traceOptions=options;
@@ -47,6 +47,12 @@ const faultBuild = await build({
   }});
  }
  export function createWebGL2Backend(canvas){const backend=actual.createWebGL2Backend(canvas);return new Proxy(backend,{get(target,key){
+  if(key==='uploadParts')return parts=>{
+   const previous=window.__lastParts;
+   window.__lastParts=parts;
+   if(previous && parts[0]===previous[0] && parts[1]!==previous[1])window.__retained=true;
+   return target.uploadParts(parts);
+  };
   if(key==='upload')return buffers=>{if(window.__failRenderer)throw Error('Injected GPU upload failure');return target.upload(buffers);};
   if(key==='capturePixels')return async(w,h)=>{if(window.__holdCaptures)return new Promise(resolve=>{window.__captures.push({resolve,w,h,backend:target});});return target.capturePixels(w,h);};
   const value=Reflect.get(target,key);return typeof value==='function'?value.bind(target):value;
@@ -195,13 +201,13 @@ await withCleanup(
       ),
     );
     assert.equal(await page.locator('#backend-settings-toggle').count(), 1);
-    assert.equal(await page.locator('#reset .codicon-discard').count(), 1);
+    assert.equal(await page.locator('#reset .codicon-debug-restart').count(), 1);
     for (const selector of [
       '#parameters-toggle .codicon-settings',
       '#actions-toggle .codicon-gear',
       '#backend-settings-toggle .codicon-symbol-color',
       '#play-icon.codicon-play',
-      '#reset .codicon-discard',
+      '#reset .codicon-debug-restart',
     ]) {
       const glyph = await page.locator(selector).evaluate((node) => ({
         family: getComputedStyle(node).fontFamily,
@@ -217,7 +223,10 @@ await withCleanup(
     assert.equal(await page.getByText('Reset view', { exact: true }).count(), 0);
     assert.equal(await page.getByRole('button', { name: 'Reset view', exact: true }).count(), 1);
     assert.equal(await page.locator('#reset').getAttribute('title'), 'Reset view');
-    assert.equal(await page.locator('#reset .codicon-discard').getAttribute('aria-hidden'), 'true');
+    assert.equal(
+      await page.locator('#reset .codicon-debug-restart').getAttribute('aria-hidden'),
+      'true',
+    );
     assert.equal(await page.locator('#play').getAttribute('aria-label'), 'Play');
     // [VSC-R025] Controls blend into each containing panel without losing focus.
     for (const selector of [
@@ -339,6 +348,26 @@ await withCleanup(
     const orbit = await page.evaluate(() => window.__commands.findLast((c) => c.type === 'orbit'));
     assert.ok(Math.abs(orbit.dx - 40 / box.width) < 0.001);
     assert.ok(Math.abs(orbit.dy + 20 / box.height) < 0.001);
+    // [VSC-R004] A real worker seek preserves the rigid buffer through structured cloning.
+    await compile(await readFile(new URL('./fixtures/linked-motion.mdg', import.meta.url), 'utf8'));
+    await page.locator('#time').fill('1');
+    await page.locator('#time').dispatchEvent('input');
+    await page.waitForFunction(() => window.__retained === true);
+    // [VSC-R014] A backend change must deliver a complete set to the new renderer.
+    for (const technology of ['webgpu', 'webgl2']) {
+      const before = await page.evaluate(() => window.__revision);
+      await page.selectOption('#backend', technology);
+      await page.waitForFunction(
+        (old) => window.__events.some((e) => e.type === 'compiled' && e.ok && e.revision > old),
+        before,
+      );
+      assert.equal(
+        await page.evaluate(
+          () => window.__commands.findLast((c) => c.type === 'compile').capabilities.technology,
+        ),
+        technology,
+      );
+    }
     // [VSC-R017] The shipped browser worker accepts continuation syntax and camera seek.
     await compile(continuation);
     assert.equal(await page.locator('#play').isVisible(), true);

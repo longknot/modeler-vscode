@@ -1,4 +1,4 @@
-# Modeler v2 for VS Code
+# Modeler.js for VS Code
 
 Edit `.mdg` procedural models beside a live 3D preview. This is a separate wrapper
 for modeler-v2, inspired by the structure of the Mantra VS Code extension.

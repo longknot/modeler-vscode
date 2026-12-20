@@ -3,6 +3,7 @@ dist/
 media/*.js
 *.vsix
 *.tgz
+!/vendor/longknot-modeler-*.tgz
 .vscode-test/
 coverage/
 test-results/

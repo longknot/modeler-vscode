@@ -1,5 +1,19 @@
 # Handover — 2026-12-20
 
+## Clean checkout CI fix
+
+Job 156256390545 failed during `npm ci` because `*.tgz` excluded the pinned
+engine from commit 2374acb. Git now tracks `vendor/longknot-modeler-0.2.3.tgz`
+under an exception scoped to Modeler archives in `vendor/`. Its SHA-512 matches
+the lockfile. Checkout and setup-node use v7 for their Node 24 runtime.
+The extension build still targets Node 22.
+
+Verified from an isolated Git index export with an empty npm cache and Node
+22.22.0. `npm ci`, `npm run package` (26 tests, 25/25 requirements, 24 VSIX
+entries), and `xvfb-run -a npm run test:host` passed. The host used the
+cached VS Code 1.148.0 executable and SwiftShader. The hosted Actions run
+remains to be verified after push.
+
 ## Published engine 0.2.3
 
 The local VSIX remains version 0.1.0 and bundles `@longknot/modeler@0.2.3`.

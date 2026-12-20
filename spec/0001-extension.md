@@ -268,6 +268,14 @@ number. A bundled engine = pinned npm tarball in vendor plus built-in bundles.
   readable themed foreground/background colors. Numeric input fields and overlay
   container borders MAY retain existing styling. All prior control behavior and
   accessible labels MUST remain unchanged.
+- **VSC-R026** (MUST) The Extension workflow MUST offer the inspected VSIX
+  as a run artifact after packaging and host tests succeed. Only a push
+  of a tag matching `v` plus the extension's package.json version may publish
+  that file as a GitHub Release. A mismatched `v` tag MUST fail validation.
+  Branches, pull requests, manual runs, deleted tags and other tags MUST
+  never publish. Only the separate release job may request contents write
+  access. It MUST use the existing tag and tested artifact without rebuilding
+  or replacing an existing release.
 
 ## Grammar and Interface
 
@@ -312,6 +320,11 @@ renderer, then unchanged parts retain identity and changed parts update.
 When the backend lacks uploadParts the same source reports ANIM-E006.
 When the standalone VSIX is inspected, the recorded version and archive
 hash must agree with the installed engine and vendor pin.
+
+Given extension version 0.1.0, when a push of v0.1.0 passes the checks,
+then the release command attaches modeler-vscode-0.1.0.vsix to v0.1.0.
+Given a push of v0.2.3, validation fails even if the engine is 0.2.3.
+Given a manual run on v0.1.0 or a branch push, only the artifact is produced.
 
 ```gherkin
 Given a .mdg document with a colored model
@@ -441,6 +454,7 @@ And both controls retain their accessible names and tooltips
 | VSC-R023 | test/protocol.test.ts + test/language.test.ts + test/browser.mjs + scripts/inspect-package.mjs + isolated VSIX host |
 | VSC-R024 | test/browser.mjs (backend overlay glyph/default/toggle/keyboard/bounds/persistence/exclusion/recovery) |
 | VSC-R025 | test/browser.mjs (computed border/background/focus/theme and existing control regressions) |
+| VSC-R026 | test/release.test.ts (tag and asset selection), isolated workflow run with simulated GitHub CLI |
 
 ## Parity Notes
 
@@ -452,6 +466,15 @@ engine workers and a 3D preview instead of Mantra's CLI/debugger/notebook featur
 None for this change. Module resolution remains deferred.
 
 ## Changelog
+
+- 2026-12-20 — Implemented and locally verified VSC-R026 with tag selection
+  tests, a clean package and host run, and the release step against a simulated
+  GitHub CLI. Live publication remains untested.
+
+- 2026-12-20 — Approved VSC-R026 under ADR-0009 after self-review. An
+  explicit extension version tag identifies a release and allows the build
+  and tests to keep read-only permissions. GitHub Releases are independent
+  of Marketplace publication.
 
 - 2026-12-20 — Implemented and verified the VSC-R009 pin. The archive matches
   npm byte for byte. All 26 extension tests, the VSC-R017 rollercoaster

@@ -5,7 +5,8 @@ for modeler-v2, inspired by the structure of the Mantra VS Code extension.
 
 ## Install and use
 
-Install `modeler-vscode-0.1.0.vsix` with **Extensions: Install from VSIX…** or:
+Download the `.vsix` asset from [GitHub Releases](https://github.com/longknot/modeler-vscode/releases).
+Install it with **Extensions: Install from VSIX…** or use the matching filename on the command line.
 
 ```sh
 code --install-extension modeler-vscode-0.1.0.vsix
@@ -128,8 +129,8 @@ npm run package
 ```
 
 Press **F5** to launch the Extension Development Host. The launch configuration
-builds first. `npm run watch` rebuilds during development. The VSIX is local only;
-no publishing or repository remote is configured automatically.
+builds first. `npm run watch` rebuilds during development. Running `npm run package`
+locally creates a VSIX without publishing it.
 
 The tarball in `vendor/` matches the published npm release byte for byte.
 The lockfile pins its integrity and `dist/build-info.json` records its SHA-256.
@@ -141,7 +142,27 @@ The sync script validates and builds the engine first. Compare the resulting
 archive with the published tarball and update the version and verified SHA-256
 in `test/language.test.ts` when refreshing the pin.
 
-Verification commands:
+### GitHub Releases
+
+Successful checks attach a `vsix` artifact to the [Extension workflow run](https://github.com/longknot/modeler-vscode/actions/workflows/ci.yml).
+Unzip it to try a build before release. Branch pushes, pull requests and manual
+runs do not publish releases.
+
+To publish, commit the intended extension version in `package.json` and
+`package-lock.json`. Push a tag matching `v` plus the extension version.
+These commands release extension 0.1.0 from the current commit.
+
+```sh
+git tag v0.1.0
+git push origin refs/tags/v0.1.0
+```
+
+The workflow rejects mismatched version tags. Once packaging and host tests
+pass, it creates a GitHub Release with generated notes and the tested VSIX.
+Existing releases are never overwritten. The bundled Modeler engine has its
+own version. This workflow does not publish to the VS Code Marketplace.
+
+### Verification
 
 ```sh
 npm test

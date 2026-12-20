@@ -1,5 +1,20 @@
 # Handover — 2026-12-20
 
+## GitHub Releases
+
+VSC-R026 adds a downloadable VSIX to successful Extension runs. Pushing
+`v0.1.0` for extension 0.1.0 enables the separate release job. It downloads
+the inspected package, verifies the tag exists and requests generated notes.
+Only that job has contents write access. See README.md for the release steps.
+
+An isolated index export passed npm ci, packaging with 28 tests, 26/26
+requirements, 24 VSIX entries and the VS Code 1.148.0 host under Xvfb with
+SwiftShader. The workflow shell step ran with a simulated GitHub CLI in a
+directory containing only the tested VSIX. The command selected the correct
+asset and tag, stopped on a missing file and propagated a CLI failure.
+No tag was created or pushed. Hosted artifact transfer and publication
+remain untested.
+
 ## Clean checkout CI fix
 
 Job 156256390545 failed during `npm ci` because `*.tgz` excluded the pinned

@@ -4,14 +4,46 @@ permissions:
   contents: read
 jobs:
   check:
+    if: github.event.deleted != true
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    outputs:
+      tag: ${{ steps.package-info.outputs.tag }}
+      vsix: ${{ steps.package-info.outputs.vsix }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
+      - name: Identify the VSIX and validate release tags
+        id: package-info
+        run: node scripts/release-info.mjs >> "$GITHUB_OUTPUT"
       - run: npm ci
       - run: npm run package
       - run: xvfb-run -a npm run test:host
+      - uses: actions/upload-artifact@v7
+        with:
+          name: vsix
+          path: ${{ steps.package-info.outputs.vsix }}
+          if-no-files-found: error
+
+  release:
+    needs: check
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && needs.check.outputs.tag == github.ref_name
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: vsix
+      - name: Publish the tested VSIX to GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VSIX: ${{ needs.check.outputs.vsix }}
+        run: |
+          test -s "$VSIX"
+          gh release create "$GITHUB_REF_NAME" "./$VSIX" \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes

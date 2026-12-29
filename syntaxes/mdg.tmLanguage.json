@@ -1,6 +1,6 @@
 {
   "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
-  "name": "Modeler v2",
+  "name": "modeler.js",
   "scopeName": "source.mdg",
   "patterns": [
     {
@@ -51,30 +51,33 @@
       }
     },
     {
-      "match": "\\b(param)\\s+(int|float|bool|enum)\\s+([A-Za-z_]\\w*)",
+      "match": "\\b(param)(?:\\s+(live))?\\s+(int|float|bool|enum)\\s+([A-Za-z_]\\w*)",
       "captures": {
         "1": {
           "name": "keyword.declaration.mdg"
         },
         "2": {
-          "name": "storage.type.mdg"
+          "name": "keyword.control.mdg"
         },
         "3": {
+          "name": "storage.type.mdg"
+        },
+        "4": {
           "name": "variable.parameter.mdg"
         }
       }
     },
     {
       "name": "keyword.control.mdg",
-      "match": "\\b(startshape|linerule|camerarule|cameratarget|lightrule|duration|fps|spline|rigid|dynamic|rigidchecks|evalmode|maxiter|minsize|background|selector|import|function|xyz)\\b"
+      "match": "\\b(startshape|linerule|camerarule|cameratarget|lightrule|duration|fps|fov|cyclic|reverse|shared|spline|rigid|dynamic|rigidchecks|evalmode|maxiter|minsize|background|selector|import|function|xyz)\\b"
     },
     {
       "name": "support.function.track.mdg",
-      "match": "\\b(connect|position|rotation|scale|color|weight)(?=\\s*\\()"
+      "match": "\\b(sample|resample|profile|solid|union|intersect|difference|xor|connect|position|rotation|scale|color|weight)(?=\\s*\\()"
     },
     {
       "name": "support.function.mdg",
-      "match": "(?i:\\b(BALL|VERTEX|LINETO|ALINETO|SLINETO|BLENDTO|MOVETO|AMOVETO|FRAME|PUSH|POP|CLOSE|CAP|CONTOUR|GLYPHS|MATERIAL|LIGHT|RESET|NEWLINE|HASH|FACENORMALS|WORLDTRANSFORM)\\b)"
+      "match": "(?i:\\b(BALL|ANCHOR|BEZIERTO|VERTEX|LINETO|ALINETO|SLINETO|BLENDTO|MOVETO|AMOVETO|FRAME|PUSH|POP|CLOSE|CAP|CONTOUR|GLYPHS|MATERIAL|LIGHT|RESET|NEWLINE|HASH|FACENORMALS|WORLDTRANSFORM)\\b)"
     },
     {
       "name": "support.type.property-name.mdg",

@@ -58,5 +58,17 @@
     "body": [
       "MATERIAL { basecolor ${1:.9 .65 .2} metallicity ${2:0} glossiness ${3:.8} }"
     ]
+  },
+  "Named Material": {
+    "prefix": "namedmaterial",
+    "body": [
+      "MATERIAL ${1:Gold} { basecolor ${2:.9 .65 .2} metallicity ${3:1} glossiness ${4:.8} }"
+    ]
+  },
+  "Anchor": {
+    "prefix": "anchor",
+    "body": [
+      "ANCHOR[\"${1:spawn}\"] { $0 }"
+    ]
   }
 }

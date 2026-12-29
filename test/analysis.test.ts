@@ -72,3 +72,23 @@ test('[VSC-R001] [VSC-R002] recognizes spline keys, linked poses, inverse and re
   }
   assert.ok(grammar.includes('~'));
 });
+
+test('[VSC-R002] indexes expression bindings and separates material references from rule calls', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const source = await readFile(new URL('./fixtures/modern.mdg', import.meta.url), 'utf8');
+  const result = analyze(source);
+  assert.deepEqual(result.issues, []);
+  for (const name of ['FOLLOW', 'RIM', 'OUTLINE', 'BODY', 'GOLD']) {
+    const symbol = result.symbols.find((s) => s.name === name);
+    assert.ok(symbol, name);
+    assert.equal(source.slice(symbol.selectionStart, symbol.selectionEnd), name);
+  }
+  assert.deepEqual(
+    result.symbols.filter((s) => s.name === 'HELPER').map((s) => s.kind),
+    ['materialDeclaration', 'rule'],
+  );
+  assert.deepEqual(
+    result.references.filter((r) => r.material).map((r) => r.name),
+    ['HELPER', 'GOLD'],
+  );
+});

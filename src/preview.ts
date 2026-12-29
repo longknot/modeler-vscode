@@ -465,8 +465,8 @@ async function setBackend() {
             suppressFresnel: el<HTMLInputElement>('trace-suppress-fresnel').checked,
           })
         : selected === 'webgpu'
-          ? await createWebGPUBackend(canvas)
-          : createWebGL2Backend(canvas);
+          ? await createWebGPUBackend(canvas, { materialPreview: true })
+          : createWebGL2Backend(canvas, { materialPreview: true });
     if (generation !== backendGeneration) {
       backend.dispose();
       return;

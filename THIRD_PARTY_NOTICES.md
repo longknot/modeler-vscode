@@ -1,6 +1,6 @@
 # Third-party notices
 
-The VSIX bundles the published @longknot/modeler@0.2.3 distribution
+The VSIX bundles the published @longknot/modeler@0.5.0 distribution
 under MPL-2.0 (LICENSE).
 No Mantra runtime or extension code is included. Test-only browser harness is
 derived from modeler-v2 under MPL-2.0. The synthetic CFF test font has original

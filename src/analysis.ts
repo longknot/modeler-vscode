@@ -1,5 +1,5 @@
 import type { Params } from '@longknot/modeler';
-import { lex, lowerProgram, parse } from '@longknot/modeler/language';
+import { type Shape, lex, lowerProgram, parse } from '@longknot/modeler/language';
 import type { Issue } from './messages.js';
 import { MAX_SOURCE_BYTES } from './protocol.js';
 export interface Declaration {
@@ -13,7 +13,7 @@ export interface Declaration {
 export interface Analysis {
   issues: Issue[];
   symbols: Declaration[];
-  references: { name: string; start: number; end: number }[];
+  references: { name: string; start: number; end: number; material: boolean }[];
   duration: number;
 }
 export function analyze(source: string, params: Params = {}): Analysis {
@@ -38,41 +38,59 @@ export function analyze(source: string, params: Params = {}): Analysis {
     return result;
   }
   const { tokens } = lex(source);
+  // Materials have their own namespace. Use the parser's exact reference spans,
+  // including references inside nested invocations and repeats.
+  const materials = new Set<number>();
+  function collectMaterials(shape: Shape) {
+    for (const item of shape.items) {
+      if (item.kind === 'material' && item.reference) materials.add(item.reference.span.start);
+      if ('body' in item && item.body) collectMaterials(item.body);
+    }
+  }
+  let tokenIndex = 0;
   for (const statement of parsed.ast.statements) {
     if (statement.kind === 'directive' && statement.name === 'duration') {
       const v = statement.values[0];
       if (v?.kind === 'number') result.duration = v.value;
     }
-    if (
-      !['rule', 'param', 'isosurface', 'preset', 'selector'].includes(statement.kind) ||
-      !('name' in statement)
-    )
-      continue;
-    const name = tokens.find(
-      (t) =>
-        t.kind === 'identifier' &&
-        t.text === statement.name &&
-        t.span.start > statement.span.start &&
-        t.span.end <= statement.span.end,
-    );
+    if (statement.kind === 'directive' || statement.kind === 'import') continue;
+    if (statement.kind === 'rule') collectMaterials(statement.body);
+    if (statement.kind === 'materialDeclaration' && statement.parent)
+      materials.add(statement.parent.span.start);
+    // Both streams are in source order. Scan only the declaration header.
+    let selection = statement.span;
+    while (tokenIndex < tokens.length) {
+      const token = tokens[tokenIndex];
+      if (!token || token.span.end > statement.span.end) break;
+      tokenIndex++;
+      if (
+        token.span.start > statement.span.start &&
+        token.kind === 'identifier' &&
+        token.text === statement.name
+      ) {
+        selection = token.span;
+        break;
+      }
+    }
     result.symbols.push({
       name: statement.name,
       kind: statement.kind,
       start: statement.span.start,
       end: statement.span.end,
-      selectionStart: name?.span.start ?? statement.span.start,
-      selectionEnd: name?.span.end ?? statement.span.end,
+      selectionStart: selection.start,
+      selectionEnd: selection.end,
     });
   }
   const names = new Set(result.symbols.map((s) => s.name));
+  const declarations = new Set(result.symbols.map((s) => s.selectionStart));
   result.references = tokens
-    .filter(
-      (t) =>
-        t.kind === 'identifier' &&
-        names.has(t.text) &&
-        !result.symbols.some((s) => s.selectionStart === t.span.start),
-    )
-    .map((t) => ({ name: t.text, start: t.span.start, end: t.span.end }));
+    .filter((t) => t.kind === 'identifier' && names.has(t.text) && !declarations.has(t.span.start))
+    .map((t) => ({
+      name: t.text,
+      start: t.span.start,
+      end: t.span.end,
+      material: materials.has(t.span.start),
+    }));
   const lowered = lowerProgram(parsed.ast, source, { params });
   if (lowered.ok) result.duration = lowered.document.scene.settings.duration ?? 0;
   if (!lowered.ok)

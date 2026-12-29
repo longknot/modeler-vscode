@@ -24,7 +24,13 @@ export async function run() {
     vscode.Uri.joinPath(extension.extensionUri, 'examples/basic.mdg'),
   );
   assert.equal(example.languageId, 'modeler-mdg');
-  const source = 'startshape MAIN\nrule MAIN { R 1 HELPER }\nrule HELPER { BALL }';
+  const source = `startshape MAIN
+rule MAIN { R 1 HELPER["gem"] ANCHOR["spawn"] }
+MATERIAL HELPER { basecolor .95 .4 .1 }
+MATERIAL GOLD : HELPER { metallicity .25 }
+rule HELPER shared { MATERIAL GOLD BALL }
+rule PATH { FRAME {} FRAME { y 1 } }
+rule FOLLOW = rotation(resample(PATH, 8))`;
   const document = await vscode.workspace.openTextDocument({
     language: 'modeler-mdg',
     content: source,
@@ -50,13 +56,31 @@ export async function run() {
     document.uri,
     document.positionAt(source.indexOf('HELPER')),
   );
-  assert.ok(definitions?.length);
+  assert.deepEqual(
+    definitions?.map((d) => d.range.start.line),
+    [4],
+  );
+  const parent = await vscode.commands.executeCommand<vscode.Location[]>(
+    'vscode.executeDefinitionProvider',
+    document.uri,
+    document.positionAt(source.indexOf('HELPER { metallicity')),
+  );
+  assert.deepEqual(
+    parent?.map((d) => d.range.start.line),
+    [2],
+  );
+  assert.ok(symbols?.some((s) => s.name === 'FOLLOW'));
   const completions = await vscode.commands.executeCommand<vscode.CompletionList>(
     'vscode.executeCompletionItemProvider',
     document.uri,
     new vscode.Position(1, 12),
   );
   assert.ok(completions?.items.some((item) => item.label === 'GLYPHS'));
+  for (const name of ['BEZIERTO', 'ANCHOR', 'FOLLOW', 'GOLD'])
+    assert.ok(
+      completions?.items.some((item) => item.label === name),
+      name,
+    );
   await vscode.commands.executeCommand('modeler.preview');
   await waitFor(
     () => api.getPreviewState().open && api.getPreviewState().ready,

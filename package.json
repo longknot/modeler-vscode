@@ -1,8 +1,8 @@
 {
   "name": "modeler-vscode",
-  "displayName": "Modeler v2",
-  "description": "Modeler v2 procedural 3D language support, live preview and exports",
-  "version": "0.1.0",
+  "displayName": "modeler.js",
+  "description": "modeler.js procedural 3D language support, live preview and exports",
+  "version": "0.2.0",
   "publisher": "longknot",
   "license": "MPL-2.0",
   "preview": true,
@@ -43,7 +43,7 @@
       {
         "id": "modeler-mdg",
         "aliases": [
-          "Modeler v2",
+          "modeler.js",
           "mdg"
         ],
         "extensions": [
@@ -122,7 +122,7 @@
       }
     ],
     "configuration": {
-      "title": "Modeler v2",
+      "title": "modeler.js",
       "properties": {
         "modeler.livePreview": {
           "type": "boolean",
@@ -169,7 +169,7 @@
     "test:packaged": "node scripts/test-packaged.mjs"
   },
   "dependencies": {
-    "@longknot/modeler": "file:vendor/longknot-modeler-0.2.3.tgz"
+    "@longknot/modeler": "file:vendor/longknot-modeler-0.5.0.tgz"
   },
   "devDependencies": {
     "@biomejs/biome": "1.9.4",

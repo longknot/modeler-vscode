@@ -1,4 +1,41 @@
-# Handover — 2026-12-20
+# Handover — 2026-12-30
+
+## Extension 0.2.0 with modeler.js 0.5.0
+
+VSC-R001/002/009/014 cover the engine refresh, editor vocabulary, material
+and expression navigation and raster material preview. WebGL2 remains the
+default. Both raster factories request materialPreview. Renderer capability
+checks, including rejection by an unsupported backend, remain in place.
+The extension loads standalone MDG documents with its bundled engine.
+Scene manifests and external resources remain outside this release.
+
+- The engine check in sync-engine passed with 1,477 tests and 21 skips.
+  The local archive matched npm byte for byte. All 368 installed files,
+  the lockfile and VSIX build metadata agreed with the pin in vendor/ENGINE.md.
+- Node 22.22.0 passed npm run package, including all 30 tests, 26/26
+  requirements and 24 VSIX entries. A separate clean npm ci and package
+  without sibling repositories produced identical entry contents.
+- VS Code 1.148.0 loaded the isolated package under Xvfb with SwiftShader.
+  Verified same-name material and rule navigation, expression outline,
+  completions, diagnostics and a real webview preview.
+- Native Chrome 159 on NVIDIA Pascal (fallback=false) passed the full browser
+  suite. The WebGL2, WebGPU and ray-traced PNGs each show the gold sphere.
+  The unsupported-renderer test uses a WebGL2 factory without materialPreview.
+- Chromium 148 with SwiftShader timed out on ray-traced PNG capture at
+  the test harness's one-second worker deadline, including an isolated run.
+  Waiting for preview convergence did not solve this. The test keeps that
+  deadline. A separate temporary SwiftShader timing run passed using the
+  extension's 10-second default for ray tracing. The two 128 px ray captures
+  took 0.74 and 3.36 seconds. The intentional hang still triggered the
+  one-second deadline and recovered. No product timeout change.
+- The unmodified rollercoaster POV sample from playground e547eaf^, Kustvind
+  and Hidden Tide Pool passed analysis, compile, seek to one third duration
+  and return to the initial view. Also checked the README and modern fixture.
+- Independent specification and conformance reviews passed. No tag, release
+  or publication. Include the new archive and test/fixtures/modern.mdg with
+  the lockfile when committing. Release tag for this VSIX is v0.2.0.
+
+## Previous work — 2026-12-20
 
 ## GitHub Releases
 

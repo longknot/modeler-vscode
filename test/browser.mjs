@@ -46,7 +46,7 @@ const faultBuild = await build({
    const value=Reflect.get(target,key);return typeof value==='function'?value.bind(target):value;
   }});
  }
- export function createWebGL2Backend(canvas){const backend=actual.createWebGL2Backend(canvas);return new Proxy(backend,{get(target,key){
+ export function createWebGL2Backend(canvas, options){const backend=actual.createWebGL2Backend(canvas,window.__noMaterials?{}:options);return new Proxy(backend,{get(target,key){
   if(key==='uploadParts')return parts=>{
    const previous=window.__lastParts;
    window.__lastParts=parts;
@@ -912,12 +912,65 @@ await withCleanup(
     await page.keyboard.press('Escape');
     await action('restart');
     await page.waitForFunction(() => !document.querySelector('#stl').disabled);
-    // Raster backends in the pinned engine do not support explicit materials.
+    const checkMaterialPNG = async (technology) => {
+      await page.evaluate(() => {
+        window.__events = [];
+      });
+      await action('png');
+      await page.waitForFunction(() =>
+        window.__events.some((e) => e.type === 'exportData' && e.format === 'png'),
+      );
+      const png = await page.evaluate(
+        () => window.__events.findLast((e) => e.type === 'exportData').data,
+      );
+      const bytes = Buffer.from(png, 'base64');
+      assert.equal(bytes.readUInt32BE(16), 128);
+      const colors = await page.evaluate(async (data) => {
+        const image = await createImageBitmap(
+          new Blob([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))]),
+        );
+        const canvas = new OffscreenCanvas(128, 128);
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(image, 0, 0);
+        const rgba = ctx.getImageData(0, 0, 128, 128).data;
+        let colored = 0;
+        for (let i = 0; i < rgba.length; i += 4)
+          if (rgba[i] > rgba[i + 2] * 1.2 && rgba[i] > 40) colored++;
+        return colored;
+      }, png);
+      assert.ok(colors > 100, `${technology} PNG has only ${colors} model pixels`);
+      await writeFile(`/tmp/modeler-vscode-${technology}-material.png`, bytes);
+    };
+    const named = `startshape MAIN
+MATERIAL Gold { basecolor .9 .7 .2 reflectivity .2 }
+rule MAIN { MATERIAL Gold BALL }`;
+    await compile(named);
+    for (const technology of ['webgl2', 'webgpu']) {
+      const before = await page.evaluate(() => window.__revision);
+      await page.selectOption('#backend', technology);
+      await page.waitForFunction(
+        (old) => window.__events.some((e) => e.type === 'compiled' && e.ok && e.revision > old),
+        before,
+      );
+      const caps = await page.evaluate(
+        () => window.__commands.findLast((c) => c.type === 'compile').capabilities,
+      );
+      assert.equal(caps.technology, technology);
+      assert.ok(caps.supportedMaterialModels.includes('surface-v1'));
+      await checkMaterialPNG(technology);
+    }
+    // A renderer without material support must still reject the same source.
+    await page.evaluate(() => {
+      window.__noMaterials = true;
+    });
     await page.selectOption('#backend', 'webgl2');
     await page.waitForFunction(() =>
       document.querySelector('#errors').textContent.includes('surface-v1'),
     );
     assert.equal(await page.locator('#png').isDisabled(), true);
+    await page.evaluate(() => {
+      window.__noMaterials = false;
+    });
     await page.selectOption('#backend', 'pathtracer');
     await page.waitForFunction(() => !document.querySelector('#stl').disabled);
     assert.equal(await page.locator('#trace-controls').isHidden(), true);
@@ -927,33 +980,7 @@ await withCleanup(
     await compile(materialSource);
     assert.equal(await page.locator('#trace-controls').isHidden(), true);
     await page.screenshot({ path: '/tmp/modeler-vscode-compact-collapsed.png', fullPage: true });
-    await page.evaluate(() => {
-      window.__events = [];
-    });
-    await action('png');
-    await page.waitForFunction(() =>
-      window.__events.some((e) => e.type === 'exportData' && e.format === 'png'),
-    );
-    const rayPng = await page.evaluate(
-      () => window.__events.findLast((e) => e.type === 'exportData').data,
-    );
-    const rayBytes = Buffer.from(rayPng, 'base64');
-    assert.equal(rayBytes.readUInt32BE(16), 128);
-    const rayColors = await page.evaluate(async (data) => {
-      const image = await createImageBitmap(
-        new Blob([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))]),
-      );
-      const canvas = new OffscreenCanvas(128, 128);
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(image, 0, 0);
-      const rgba = ctx.getImageData(0, 0, 128, 128).data;
-      let colored = 0;
-      for (let i = 0; i < rgba.length; i += 4)
-        if (rgba[i] > rgba[i + 2] * 1.2 && rgba[i] > 40) colored++;
-      return colored;
-    }, rayPng);
-    assert.ok(rayColors > 100, `Ray PNG has only ${rayColors} model pixels`);
-    await writeFile('/tmp/modeler-vscode-ray-material.png', rayBytes);
+    await checkMaterialPNG('ray');
     await compile(source);
     await page.evaluate(() => {
       window.__traceLost = true;

@@ -1,9 +1,15 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
-- Bundle @longknot/modeler 0.2.3 from npm. This release fixes seeking for
-  cameras attached to animated tracks. Add editor help for
+- Bundle the published @longknot/modeler 0.5.0 engine.
+- Preview named and inline materials on WebGL2 and WebGPU raster.
+- Add editor help for shared geometry, sampling, live parameters, field of
+  view, Bézier profiles, Boolean operations and anchors. Add named material
+  and anchor snippets.
+- Include expression rules and materials in the outline, completions and
+  Go to Definition. Distinguish materials from rules with the same name.
+- Fix seeking for cameras attached to animated tracks. Add editor help for
   splines, connections and pose components. Reuse unchanged rigid parts during
   mixed rigid/dynamic playback on WebGL2 and WebGPU raster.
 

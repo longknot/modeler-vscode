@@ -29,7 +29,7 @@ function problems(doc: vscode.TextDocument, issues: readonly Issue[]) {
       vscode.DiagnosticSeverity.Error,
     );
     d.code = issue.code;
-    d.source = 'Modeler v2';
+    d.source = 'modeler.js';
     return d;
   });
 }
@@ -401,7 +401,11 @@ export function activate(context: vscode.ExtensionContext) {
               new vscode.DocumentSymbol(
                 s.name,
                 s.kind,
-                s.kind === 'param' ? vscode.SymbolKind.Variable : vscode.SymbolKind.Function,
+                s.kind === 'param'
+                  ? vscode.SymbolKind.Variable
+                  : s.kind === 'materialDeclaration'
+                    ? vscode.SymbolKind.Object
+                    : vscode.SymbolKind.Function,
                 range(doc, s.start, s.end),
                 range(doc, s.selectionStart, s.selectionEnd),
               ),
@@ -459,9 +463,15 @@ export function activate(context: vscode.ExtensionContext) {
         const word = doc.getWordRangeAtPosition(position, /\$?[A-Za-z_][A-Za-z0-9_]*/);
         if (!word) return [];
         const name = doc.getText(word).replace(/^\$/, '');
+        const start = doc.offsetAt(word.start);
+        const material =
+          result?.references.some((r) => r.start === start && r.material) ||
+          result?.symbols.some(
+            (s) => s.selectionStart === start && s.kind === 'materialDeclaration',
+          );
         return (
           result?.symbols
-            .filter((s) => s.name === name)
+            .filter((s) => s.name === name && (s.kind === 'materialDeclaration') === material)
             .map(
               (s) => new vscode.Location(doc.uri, range(doc, s.selectionStart, s.selectionEnd)),
             ) ?? []

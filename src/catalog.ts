@@ -1,6 +1,6 @@
 export const LANGUAGE = 'modeler-mdg';
 export const KEYWORDS: Readonly<Record<string, string>> = {
-  rule: 'Declare a named, optionally weighted rule. Example: rule MAIN { BALL }',
+  rule: 'Declare a procedural rule or bind an expression, for example rule RIM = profile(EDGE).',
   startshape: 'Select the geometry entry rule: startshape MAIN',
   linerule:
     'Set the default line-profile rule. Existing VERTEX/CLOSE/CAP profiles remain supported.',
@@ -9,6 +9,19 @@ export const KEYWORDS: Readonly<Record<string, string>> = {
   lightrule: 'Select a rule that emits LIGHT commands.',
   duration: 'Set animation duration in seconds.',
   fps: 'Set track samples per second.',
+  live: 'Declare a numeric parameter for live pose updates, for example param live float Angle = 0 [-90, 90].',
+  fov: 'Set the vertical field of view in degrees.',
+  shared: 'Declare invariant local geometry for reuse across placements. Implies rigid.',
+  cyclic: 'Wrap timed reads at the final key. Match the first and last poses for a smooth loop.',
+  sample: 'Sample a rule with a local offset in scene frames, for example sample(ARM, 12.5).',
+  reverse: 'Run local time backwards from an offset, for example sample(ARM, reverse 24).',
+  resample: 'Divide a path into equal intervals by 3D distance, for example resample(PATH, 12).',
+  profile: 'Bind an outline for use in line commands or planar operations.',
+  solid: 'Use a closed static mesh as a solid operand, for example solid(BODY).',
+  union: 'Combine filled profiles or two solids into one region.',
+  intersect: 'Keep the region shared by filled profiles or two solids.',
+  difference: 'Subtract the remaining profiles from the first, or cut one solid from another.',
+  xor: 'Keep regions covered by an odd number of profiles. Only supported for planar profiles.',
   spline: 'Interpolate independent FRAME(seconds) keys starting at zero.',
   connect:
     'Project onto a guide with connect(GUIDE), or find its first point at a fixed distance with connect(GUIDE, length).',
@@ -23,6 +36,9 @@ export const KEYWORDS: Readonly<Record<string, string>> = {
   param: 'Declare a typed parameter: param float radius = 1 [0.1, 2]',
   preset: 'Declare parameter values: preset SMALL { radius = 0.5 }',
   BALL: 'Emit a sphere using the current frame and material.',
+  BEZIERTO:
+    'Extend a profile with a cubic curve using two control points and an endpoint, optionally followed by a segment count.',
+  ANCHOR: 'Record a named pose with ANCHOR["spawn"] or label a rule call such as DOOR["entrance"].',
   VERTEX: 'Emit a triangle vertex or a profile point.',
   LINETO: 'Draw to the transformed frame. LINETO(PROFILE) selects a named profile.',
   ALINETO: 'Draw using aligned endpoint frames. ALINETO(PROFILE) selects a named profile.',
@@ -36,7 +52,8 @@ export const KEYWORDS: Readonly<Record<string, string>> = {
   CONTOUR: 'Collect an independent profile contour: CONTOUR { VERTEX … CLOSE }',
   GLYPHS:
     'Emit font-outline contours: GLYPHS("local-font", "B", .002). Use Modeler: Open Local Font to bind a TTF/OTF file.',
-  MATERIAL: 'Set material properties, for example MATERIAL { metallicity 1 glossiness .8 }.',
+  MATERIAL:
+    'Declare MATERIAL Gold { metallicity 1 } and use MATERIAL Gold inside a rule, or set properties inline.',
   LIGHT: 'Emit a light using frame position, scale (radius) and RGB intensity.',
   isosurface: 'Declare an implicit field sampled by marching tetrahedra.',
   function: 'Specify an isosurface expression using x, y and z.',
@@ -54,4 +71,4 @@ export const KEYWORDS: Readonly<Record<string, string>> = {
   v: 'Add to generic profile weight channel v.',
 };
 export const NEW_MODEL =
-  '// Modeler v2 — drag in the preview to orbit.\nstartshape MAIN\n\nrule MAIN {\n  R .9 G .65 B .2\n  BALL\n}\n';
+  '// modeler.js — drag in the preview to orbit.\nstartshape MAIN\n\nrule MAIN {\n  R .9 G .65 B .2\n  BALL\n}\n';

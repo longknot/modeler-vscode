@@ -1,18 +1,18 @@
 ---
 id: SPEC-VSC-0001
-title: Modeler v2 VS Code Extension
+title: modeler.js VS Code Extension
 status: Verified
 owners: [core]
 created: 2026-11-29
-updated: 2026-12-20
+updated: 2026-12-30
 ---
 
-# Modeler v2 VS Code Extension
+# modeler.js VS Code Extension
 
 ## Summary
 
 A separate installable VS Code desktop/Remote extension for .mdg editing and
-side-by-side Modeler v2 preview. Inspired by ../mantra-vscode's editor/command/
+side-by-side modeler.js preview. Inspired by ../mantra-vscode's editor/command/
 diagnostics/build separation. This extension has its own repository and VSC
 requirement area; no engine API changes or legacy edits.
 
@@ -44,10 +44,17 @@ number. A bundled engine = pinned npm tarball in vendor plus built-in bundles.
   commands (including CONTOUR/GLYPHS/MATERIAL), brackets/comments configuration,
   snippets, commands, menus and documented settings. Highlight spline,
   connect, inverse (~), pose component operands and rigid/dynamic controls. Old profiles remain valid.
+  Display modeler.js as the product name. Highlight live parameters, fov,
+  cyclic, sample, reverse, resample, shared, BEZIERTO, ANCHOR, profile, solid,
+  union, intersect, difference and xor. Include named material and anchor snippets.
 - **VSC-R002** (MUST) Language services MUST provide current-buffer parse/lower
   diagnostics with engine codes and source spans when available, declaration
   outline, definitions for local named declarations, keyword/declaration
-  completion and keyword hover including spline, connect and the five pose components. Parsing/lowering MUST run in a terminable Node
+  completion and keyword hover including spline, connect and the five pose components.
+  Include hover and completion for the additional VSC-R001 vocabulary.
+  Include named materials and track, profile, solid and Boolean expression
+  bindings in the outline, declaration completions and local definitions.
+  Resolve material uses and inheritance separately from same-named rules. Parsing/lowering MUST run in a terminable Node
   worker with a5s deadline, never execute arbitrary user code or shell commands, and reject sources
   exceeding 1MiB UTF-8. Close/edit/dispose MUST cancel obsolete analysis; diagnostics
   MUST match the document version. Spanless diagnostics anchor at document start.
@@ -102,7 +109,7 @@ number. A bundled engine = pinned npm tarball in vendor plus built-in bundles.
   bundles use CJS required by the chosen VS Code loader. Include licenses,
   developer F5 launch/tasks, reproducible lockfile, README and example .mdg files.
   A documented explicit sync-engine script may refresh the vendored engine.
-  The extension MUST pin the published 0.2.3 distribution, byte-identical to
+  Extension 0.2.0 MUST pin the published 0.5.0 distribution, byte-identical to
   the verified npm tarball. Its installed engine version,
   lockfile SHA-512 and packaged build-info SHA-256 MUST match the vendor archive.
 - **VSC-R010** (MUST) Verification MUST include tagged unit/worker tests for
@@ -147,6 +154,9 @@ number. A bundled engine = pinned npm tarball in vendor plus built-in bundles.
   capabilities that the selected backend did not report. Surface-v1 MATERIAL
   scenes MUST compile, render and export PNG with the ray tracer selected, while
   unsupported backends MUST retain the engine's material rejection behavior.
+  Enable materialPreview on both raster factories for named and anonymous
+  surface-v1 materials. Retain the default WebGL2 selection and offline
+  single-document scope. No external textures or scene manifest loading.
 
 - **VSC-R015** (MUST) The native preview tab title MUST be `Modeler · <basename>`
   for its currently bound document, updating on each binding/compile including
@@ -309,11 +319,19 @@ imports return MOD-E001 rather than attempting ambient filesystem access.
 
 ## Acceptance Criteria
 
-Given the published `@longknot/modeler@0.2.3` archive, when the engine
-is refreshed, then the vendored tarball must match its SHA-256
-`1746213458b4a1b59965b4904b17f581e00c601834ddf568c97f078bd412875c`.
+Given local material and rule declarations with the same name, when navigating
+from a material reference or its parent, then only the material is selected.
+A procedural call selects only the rule. Given one-line expression rules,
+then each appears in the outline with its declared name.
 
-Given the vendored 0.2.3 distribution, when a spline-driven connected model
+Given a named material on a sphere, when switching between WebGL2 and WebGPU
+raster, then both advertise surface-v1 and preview and PNG capture succeed.
+
+Given the published `@longknot/modeler@0.5.0` archive, when the engine
+is refreshed, then the vendored tarball must match its SHA-256
+`aae1dd9a26489b5c689938d06749250913fb1a3edc2ff1c0bafcbfb01bf2f994`.
+
+Given the vendored 0.5.0 distribution, when a spline-driven connected model
 is analyzed and compiled in the worker, then diagnostics are empty and
 seeking changes its pose. Given mixed geometry, when seeking with a raster
 renderer, then unchanged parts retain identity and changed parts update.
@@ -321,10 +339,10 @@ When the backend lacks uploadParts the same source reports ANIM-E006.
 When the standalone VSIX is inspected, the recorded version and archive
 hash must agree with the installed engine and vendor pin.
 
-Given extension version 0.1.0, when a push of v0.1.0 passes the checks,
-then the release command attaches modeler-vscode-0.1.0.vsix to v0.1.0.
-Given a push of v0.2.3, validation fails even if the engine is 0.2.3.
-Given a manual run on v0.1.0 or a branch push, only the artifact is produced.
+Given extension version 0.2.0, when a push of v0.2.0 passes the checks,
+then the release command attaches modeler-vscode-0.2.0.vsix to v0.2.0.
+Given a push of v0.5.0, validation fails even if the engine is 0.5.0.
+Given a manual run on v0.2.0 or a branch push, only the artifact is produced.
 
 ```gherkin
 Given a .mdg document with a colored model
@@ -466,6 +484,18 @@ engine workers and a 3D preview instead of Mantra's CLI/debugger/notebook featur
 None for this change. Module resolution remains deferred.
 
 ## Changelog
+
+- 2026-12-30 — Implemented and verified VSC-R001/002/009/014 after independent
+  conformance review. The published engine matched the local build. The clean
+  VSIX, 30 tests, all 26 requirements, native Chrome suite and isolated VS Code
+  host passed. See HANDOVER.md for software rendering timings.
+
+- 2026-12-30 — Approved after independent and self-review. The pinned engine
+  supports named materials on both raster paths with explicit opt-in.
+  Keep capability rejection coverage for renderers without surface-v1.
+
+- 2026-12-30 — Proposed VSC-R001/002/009/014 updates for extension 0.2.0
+  with the published modeler.js 0.5.0 engine, editor support and raster materials.
 
 - 2026-12-20 — Implemented and locally verified VSC-R026 with tag selection
   tests, a clean package and host run, and the release step against a simulated

@@ -1,0 +1,15 @@
+startshape MAIN
+MATERIAL HELPER { basecolor .95 .4 .1 }
+MATERIAL GOLD : HELPER { metallicity .25 }
+rule MAIN { R 1 HELPER["gem"] ANCHOR["spawn"] { y 1 } }
+rule HELPER shared { MATERIAL GOLD BALL }
+rule PATH cyclic spline {
+  FRAME(0) {}
+  FRAME(1) { y 1 }
+}
+rule FOLLOW = rotation(resample(PATH, 8))
+rule EDGE { VERTEX VERTEX { x 1 } VERTEX { y 1 } CLOSE }
+rule RIM = profile(EDGE)
+rule OUTLINE = union(RIM, profile(EDGE))
+rule SPHERE { BALL }
+rule BODY = solid(SPHERE)

@@ -1,7 +1,7 @@
-# Modeler.js for VS Code
+# modeler.js for VS Code
 
-Edit `.mdg` procedural models beside a live 3D preview. This is a separate wrapper
-for modeler-v2, inspired by the structure of the Mantra VS Code extension.
+Edit `.mdg` procedural models beside a live 3D preview.
+[Learn the modeling language](https://docs.modelerjs.org/docs/).
 
 ## Install and use
 
@@ -9,7 +9,7 @@ Download the `.vsix` asset from [GitHub Releases](https://github.com/longknot/mo
 Install it with **Extensions: Install from VSIX…** or use the matching filename on the command line.
 
 ```sh
-code --install-extension modeler-vscode-0.1.0.vsix
+code --install-extension modeler-vscode-0.2.0.vsix
 ```
 
 1. Open a `.mdg` file, or run **Modeler: New Model**.
@@ -19,13 +19,10 @@ code --install-extension modeler-vscode-0.1.0.vsix
 4. Drag to orbit, scroll to zoom, or use **Reset view**.
 5. Open the **⚙ Preview actions** menu for **Export STL**, **Export PNG**, or **Open font**.
 
-The extension bundles **@longknot/modeler 0.2.3** from npm. This release
-includes the fix for cameras attached to animated paths. The VSIX version is independent
-of the engine version. The editor understands spline keys, inverse
-tracks, both forms of `connect` and pose components such as `rotation(SWING)`.
-Use WebGL2 or WebGPU raster to combine retained and explicitly `dynamic`
-geometry. Ray tracing reports `ANIM-E006` for mixed geometry. The extension
-continues to expose STL and PNG export.
+Extension **0.2.0** bundles **@longknot/modeler 0.5.0** from npm.
+Both WebGL2 and WebGPU raster preview named and inline materials.
+Use either raster renderer to combine retained and explicitly `dynamic`
+geometry. Ray tracing reports `ANIM-E006` for mixed geometry.
 
 The installed extension includes its engine. It needs no source checkout, npm,
 external CLI, browser executable or local HTTP server. It supports desktop VS
@@ -35,13 +32,30 @@ trust; language editing remains available in restricted mode.
 ## Editing
 
 - Syntax colors, comments, bracket pairs and snippets (`model`, `rule`, `profile`,
-  `compound`, `glyphs`, `param`, `material`).
+  `compound`, `glyphs`, `param`, `material`, `namedmaterial`, `anchor`).
+- Keyword help for spline and pose tracks, `sample`, `resample`, `BEZIERTO`,
+  `shared` geometry, anchors, live parameters and profile and solid operations.
+- Go to Definition distinguishes material names from rule names. One-line
+  expressions such as `rule RIM = profile(EDGE)` appear in the outline.
 - Current-buffer parse/lower diagnostics with modeler error codes in Problems.
 - Local declaration outline and Go to Definition, keyword/declaration completion
   and keyword hover. No separate language-server installation.
 - Explicit backslash continuations chain named pieces and repeats using the
   preceding piece’s exit frame, including camera tracks (rollercoaster scenes).
 - Existing `linerule`, `LINETO(PROFILE)`, `VERTEX`, `CLOSE` and `CAP` syntax works.
+
+Try this model to see a named material and a labeled rule call. Use **Go to
+Definition** on `Gold` or `BEAD` inside `MAIN` to navigate to its declaration.
+
+```mdg
+startshape MAIN
+MATERIAL Gold { basecolor .95 .6 .15 metallicity .6 glossiness .8 }
+rule MAIN {
+  MATERIAL Gold
+  BEAD["center"] {}
+}
+rule BEAD { BALL }
+```
 
 ## Preview
 
@@ -88,6 +102,23 @@ If source is invalid, the previous good image stays visible and export is disabl
 Costly compilation, fonts, parameter updates and seeking run in a worker with a
 deadline. A stopped worker can be restarted without closing the editor. Hidden
 previews pause playback. Closing or switching documents invalidates old exports.
+
+## Ray-traced glass
+
+Smooth clear glass uses `MATERIAL { transmission 1 ior 1.5 glossiness 1 metallicity 0 }`.
+Choose WebGPU ray tracing and 6 surface interactions (entry and exit each cost one).
+Closed outward-wound objects in air and analytic BALLs are supported; glass IOR ranges from 1 to 4.
+Glass reflection follows IOR, overriding reflectivity. Rough/metallic glass and
+photon/normal-map cache combinations reject RND-E006. The engine can combine
+ordinary glass paths with targeted opaque mirror replacement; advanced sampling
+controls remain available in the webapp. Shadow rays remain
+opaque: nested media, absorption and refractive caustics are deferred. See the
+[glass sample](https://playground.modelerjs.org/samples/pathtracer/trace-glass.mdg).
+
+In the ray tracing settings overlay, **Suppress Fresnel** is off by default. Enable
+it to remove glass Fresnel reflections and the grazing-angle reflection boost on
+opaque materials. Authored mirror strength and total internal reflection remain.
+The setting applies to preview and PNG export; changing it recompiles the view.
 
 ## Local fonts
 
@@ -150,11 +181,11 @@ runs do not publish releases.
 
 To publish, commit the intended extension version in `package.json` and
 `package-lock.json`. Push a tag matching `v` plus the extension version.
-These commands release extension 0.1.0 from the current commit.
+These commands release extension 0.2.0 from the current commit.
 
 ```sh
-git tag v0.1.0
-git push origin refs/tags/v0.1.0
+git tag v0.2.0
+git push origin refs/tags/v0.2.0
 ```
 
 The workflow rejects mismatched version tags. Once packaging and host tests
@@ -190,29 +221,11 @@ contract, coverage and verification evidence.
 
 ## Current scope
 
-This release supports local declarations and standalone `.mdg` documents. Module
-file resolution is deferred: `import` reports `MOD-E001`, rather than reading
-ambient workspace files. Debugger/notebook integration, workspace-wide
-symbol navigation and format-on-save are separate follow-ups. The editor follows
-the engine's actual DSL, rather than importing Mantra's language semantics.
+This release supports local declarations and standalone `.mdg` documents. The
+extension does not load scene manifests, external textures or imported
+modules. An `import` reports `MOD-E001`. Debugger/notebook integration, workspace-wide
+symbol navigation and format-on-save are separate follow-ups.
 
 ## License
 
 MPL-2.0. See LICENSE and THIRD_PARTY_NOTICES.md for bundled engine/dependency notices.
-
-
-Smooth clear glass uses `MATERIAL { transmission 1 ior 1.5 glossiness 1 metallicity 0 }`.
-Choose WebGPU ray tracing and6 surface interactions (entry and exit each cost one).
-Closed outward-wound objects in air and analytic BALLs are supported; glass IOR1..4.
-Glass reflection follows IOR, overriding reflectivity. Rough/metallic glass and
-photon/normal-map cache combinations reject RND-E006. The engine can combine
-ordinary glass paths with targeted opaque mirror replacement; advanced sampling
-controls remain available in the webapp. Shadow rays remain
-opaque: nested media, absorption and refractive caustics are deferred. See the
-workspace sample webapp/public/samples/trace-glass.mdg.
-
-
-In the ray tracing settings overlay, **Suppress Fresnel** is off by default. Enable
-it to remove glass Fresnel reflections and the grazing-angle reflection boost on
-opaque materials. Authored mirror strength and total internal reflection remain.
-The setting applies to preview and PNG export; changing it recompiles the view.
